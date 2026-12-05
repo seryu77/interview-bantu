@@ -1,0 +1,71 @@
+# 09. Keputusan dan Pertanyaan Terbuka
+
+Dokumen ini mencatat apa yang sudah diputuskan oleh pemilik produk, dan apa yang masih harus diputuskan. Tidak ada keputusan di daftar "terbuka" yang boleh diasumsikan saat implementasi.
+
+---
+
+## 1. Keputusan yang Sudah Diambil
+
+### 1.1 Putaran 1 (2026-12-04)
+
+| ID | Topik | Keputusan |
+|---|---|---|
+| K-01 | Nama produk | InterviewBantu |
+| K-02 | Target user | Fresh graduate / mahasiswa, dan profesional yang pindah kerja (B2C) |
+| K-03 | Bahasa | Indonesia + Inggris, dipilih per sesi |
+| K-04 | Tipe interview MVP | HR/Screening, Behavioral (STAR), Technical lisan, User/Final |
+| K-05 | Cakupan role | Bebas, dari input job description |
+| K-06 | Platform | Web app (React) saja |
+| K-07 | Arsitektur suara | Pipeline STT > LLM > TTS |
+| K-08 | Strategi AI | Hybrid: evaluator fine-tune (async, serverless GPU), interviewer live via LLM API dulu |
+| K-09 | Sumber data training | Sintetis, transkrip HR mitra, dataset publik, anotasi manual HR |
+| K-10 | Yang dinilai | Konten, delivery (cara bicara), video/bahasa tubuh, dan CV dipakai untuk personalisasi |
+| K-11 | Persona | Bisa dipilih user (Ramah / Netral / Tegas) |
+| K-12 | Waktu feedback | Di akhir sesi saja |
+| K-13 | Timeline | Tidak ada deadline, fokus kualitas |
+| K-14 | Rekaman | Audio/video tidak disimpan, ada recap summary |
+| K-15 | Durasi sesi | Mengikuti tipe interview |
+| K-16 | Budget infrastruktur | Di bawah USD 200/bulan di fase awal |
+| K-17 | Monetisasi | Freemium + langganan |
+| K-18 | Rubrik | Disusun dari riset publik, divalidasi HR mitra nanti |
+| K-19 | Mitra HR | Belum ada, akan dicari |
+
+### 1.2 Putaran 2 (2026-12-04)
+
+| ID | Topik | Keputusan | Dulu |
+|---|---|---|---|
+| K-20 | Transkrip teks | Disimpan selama akun aktif. User bisa menghapus per sesi atau seluruh akun | D-01 |
+| K-21 | Model interviewer live | Claude Haiku 5.5 (`claude-haiku-5-5`) | D-02 |
+| K-22 | Model evaluator sementara, planner, parser, coach, dan data sintetis | Claude Opus 5.5 (`claude-opus-5-5`) | D-02 |
+| K-23 | Auth | Supabase Auth | D-04 |
+| K-24 | Kuota gratis | Hanya 1 sesi trial per akun (seumur akun, bukan per bulan) | D-05 |
+| K-25 | Paket berbayar | 2 paket: Basic dan Pro (harga Rupiah ditentukan setelah riset pasar) | D-05 |
+| K-26 | Mitra HR | Mulai dengan 1-2 HR, ditambah nanti | D-06 |
+| K-27 | Payment gateway | Midtrans | D-07 |
+| K-28 | Usia minimum | 18 tahun ke atas | D-08 |
+| K-29 | Gaya visual | Muda dan playful (warna cerah, ramah untuk fresh graduate) | D-09 |
+| K-30 | Identitas perusahaan di sesi | Netral: interviewer menyebut "perusahaan yang Anda lamar", tidak mengarang fakta perusahaan nyata | D-10 |
+| K-31 | Subtitle live | Default mati, user bisa menyalakan | D-11 |
+
+## 2. Rekomendasi yang Masih Perlu Dikonfirmasi
+
+| ID | Topik | Rekomendasi | Alasan |
+|---|---|---|---|
+| R-01 | Backend | Python (FastAPI) | Ekosistem voice + ML dalam satu bahasa |
+| R-02 | Transport realtime | LiveKit (self-host) + LiveKit Agents | VAD, turn detection, barge-in, reconnect sudah ada |
+| R-03 | Database dan storage | PostgreSQL + Storage di project Supabase yang sama dengan Auth | Satu vendor, ada tier gratis, mengurangi biaya tetap |
+| R-04 | Hosting | VPS di Asia Tenggara + Vercel/Cloudflare untuk frontend + serverless GPU (Modal/RunPod) | Masuk budget |
+
+## 3. Pertanyaan Terbuka
+
+| ID | Pertanyaan | Kapan diputuskan |
+|---|---|---|
+| D-03 | Vendor STT dan TTS | Setelah uji head-to-head di Fase 0 |
+| D-12 | Harga Basic dan Pro dalam Rupiah, serta isi tiap paket (jumlah sesi, fitur) | Sebelum Fase 4, setelah riset pasar dan data biaya per sesi dari Fase 0-1 |
+| D-13 | Kompensasi untuk 1-2 HR mitra awal (dibayar per item, barter, atau advisor) | Sebelum Fase 2 |
+
+## 4. Catatan Dampak Keputusan
+
+- **K-24 (1 sesi trial):** biaya akuisisi per user rendah dan aman untuk budget. Risikonya: satu sesi mungkin tidak cukup untuk menunjukkan nilai "peningkatan dari sesi ke sesi". Pertimbangkan laporan trial yang menonjolkan apa yang bisa diperbaiki di sesi berikutnya.
+- **K-26 (1-2 HR):** kesepakatan antar-penilai (kappa HR-HR) hanya bisa dihitung jika ada minimal 2 HR. Jika hanya 1 HR, validasi memakai uji ulang (HR yang sama menilai ulang sampel setelah 2 minggu) dan kesepakatan HR vs teacher model. Detail di 04-SCORING-RUBRIC.md bagian 8.
+- **K-28 (18+):** registrasi wajib konfirmasi usia, dan syarat layanan menyatakan batas usia.

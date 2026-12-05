@@ -1,0 +1,20 @@
+node_modules/
+dist/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.env
+.env.*
+!.env.example
+graphify-out/
+.DS_Store
+*.log
+# Audio/video user tidak boleh pernah masuk repo
+*.wav
+*.mp3
+*.webm
+*.mp4
+ml/data/raw/
+ml/data/private/

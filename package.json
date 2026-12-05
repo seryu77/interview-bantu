@@ -1,0 +1,17 @@
+{
+  "name": "interview-bantu",
+  "private": true,
+  "packageManager": "pnpm@12.15.0",
+  "scripts": {
+    "dev:web": "pnpm --filter @interviewbantu/web dev",
+    "build:web": "pnpm --filter @interviewbantu/web build",
+    "typecheck": "pnpm --filter @interviewbantu/web typecheck",
+    "dev:api": "uv run --package interviewbantu-api uvicorn interviewbantu_api.main:app --reload --port 8000",
+    "test:py": "uv run --all-packages pytest",
+    "lint:py": "uv run --all-packages ruff check .",
+    "rubric:check": "uv run python packages/rubric/validate.py",
+    "infra:up": "docker compose -f infra/docker-compose.yml up -d",
+    "infra:down": "docker compose -f infra/docker-compose.yml down",
+    "supabase": "pnpm dlx supabase"
+  }
+}

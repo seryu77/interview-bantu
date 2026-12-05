@@ -1,0 +1,32 @@
+[project]
+name = "interview-bantu"
+version = "0.0.0"
+description = "Workspace root InterviewBantu"
+requires-python = ">=3.12"
+dependencies = []
+
+[dependency-groups]
+dev = [
+  "pytest>=8",
+  "httpx>=0.27",
+  "ruff>=0.6",
+  "pyyaml>=6",
+]
+
+[tool.uv]
+package = false
+
+[tool.uv.workspace]
+members = ["services/*"]
+
+[tool.uv.sources]
+interviewbantu-api = { workspace = true }
+interviewbantu-voice = { workspace = true }
+interviewbantu-evaluator = { workspace = true }
+
+[tool.pytest.ini_options]
+testpaths = ["services"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"

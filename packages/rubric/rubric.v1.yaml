@@ -1,0 +1,78 @@
+# Rubrik InterviewBantu, versi draft (provisional sampai divalidasi HR mitra, lihat K-26).
+# Sumber kebenaran teks: docs/04-SCORING-RUBRIC.md. File ini adalah encoding mesinnya.
+version: "1.0-draft"
+scale:
+  min: 1
+  max: 4
+  labels: { 1: Kurang, 2: Campuran, 3: Baik, 4: Sangat Baik }
+
+dimensions:
+  A1: Relevansi jawaban
+  A2: Struktur (STAR)
+  A3: Bukti dan dampak
+  A4: Pengetahuan role
+  A5: Problem solving
+  A6: Kecocokan dengan JD
+  A7: Motivasi dan pemahaman perusahaan/role
+  A8: Self-awareness dan growth
+  A9: Kolaborasi dan kepemimpinan
+  A10: Pertanyaan balik ke interviewer
+
+# Kelompok yang bobotnya dibagi rata ke anggotanya saat penghitungan
+groups:
+  technical: [T1, T2, T3, T4]
+  delivery: [D1, D2, D3, D4, D5]
+  nonverbal: [N1, N2, N3]
+
+# Bobot per tipe interview, total harus 100 (docs/04 bagian 4).
+# Dimensi yang N/A dibuang lalu bobot dinormalisasi ulang.
+weights:
+  screening:
+    A1: 10
+    A2: 5
+    A3: 8
+    A4: 5
+    A6: 15
+    A7: 15
+    A8: 7
+    A9: 5
+    A10: 5
+    delivery: 20
+    nonverbal: 5
+  behavioral:
+    A1: 8
+    A2: 18
+    A3: 18
+    A5: 5
+    A6: 8
+    A7: 3
+    A8: 10
+    A9: 12
+    delivery: 13
+    nonverbal: 5
+  technical:
+    A1: 5
+    A3: 5
+    A6: 5
+    technical: 60
+    delivery: 20
+    nonverbal: 5
+  final:
+    A1: 8
+    A2: 10
+    A3: 14
+    A4: 10
+    A5: 8
+    A6: 12
+    A7: 8
+    A8: 5
+    A9: 10
+    A10: 5
+    delivery: 5
+    nonverbal: 5
+
+readiness:
+  - { min: 0, max: 39, label: Perlu banyak latihan }
+  - { min: 40, max: 59, label: Berkembang }
+  - { min: 60, max: 79, label: Siap dengan catatan }
+  - { min: 80, max: 100, label: Sangat siap }
