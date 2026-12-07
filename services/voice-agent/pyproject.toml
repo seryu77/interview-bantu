@@ -1,9 +1,12 @@
 [project]
 name = "interviewbantu-voice"
 version = "0.0.0"
-description = "Voice agent InterviewBantu (LiveKit Agents). Dependency ditambah saat spike Fase 0."
+description = "Voice agent InterviewBantu. Saat ini berisi spike latency Fase 0."
 requires-python = ">=3.12"
-dependencies = []
+dependencies = [
+  "google-genai>=1.0",
+  "python-dotenv>=1.0",
+]
 
 [build-system]
 requires = ["hatchling"]

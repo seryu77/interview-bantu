@@ -12,6 +12,7 @@
     "rubric:check": "uv run python packages/rubric/validate.py",
     "infra:up": "docker compose -f infra/docker-compose.yml up -d",
     "infra:down": "docker compose -f infra/docker-compose.yml down",
-    "supabase": "pnpm dlx supabase"
+    "supabase": "pnpm dlx supabase",
+    "spike:voice": "uv run --package interviewbantu-voice python -m interviewbantu_voice.spike"
   }
 }

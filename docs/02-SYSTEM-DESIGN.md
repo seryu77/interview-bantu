@@ -17,7 +17,7 @@ Pemilik: Engineering
 | Auth | Supabase Auth (K-23) | Email + Google login, JWT diverifikasi oleh FastAPI |
 | Database | PostgreSQL, rekomendasi di project Supabase yang sama (R-03) | Relasional, JSONB untuk hasil evaluasi |
 | Payment | Midtrans (K-27) | Langganan Basic dan Pro |
-| LLM | Claude Haiku 5.5 untuk interviewer (K-21), Claude Opus 5.5 untuk evaluator sementara, planner, parser, coach (K-22) | Lihat 03-AI-ARCHITECTURE.md |
+| LLM | Gemini untuk semua peran (K-33): kelas Flash-Lite/Flash untuk interviewer, kelas terbesar untuk evaluator sementara | Lihat 03-AI-ARCHITECTURE.md. Tier berbayar wajib sebelum user nyata |
 | Queue | Redis + worker (arq atau Celery) | Evaluasi pasca-sesi berjalan async |
 | Analisis kamera | Di browser (MediaPipe Tasks Web) | Video tidak pernah meninggalkan perangkat user |
 
@@ -192,7 +192,7 @@ Semua angka adalah **perkiraan kasar** dan harus diverifikasi di halaman harga v
 |---|---|---|
 | STT | menit audio user (sekitar 10-12 menit) x tarif per menit | Cek harga Deepgram/Soniox/Google untuk Bahasa Indonesia |
 | TTS | karakter yang diucapkan AI (sekitar 8.000-15.000) x tarif per karakter | Sumber pihak ketiga menyebut tarif sekitar USD 10-15 per 1 juta karakter untuk beberapa vendor (belum diverifikasi) |
-| LLM interviewer | sekitar 20-30 giliran x (input dengan cache + output pendek) | Claude Haiku 5.5: USD 0,10 / 1 juta token input, USD 0,50 / 1 juta token output. Sekitar USD 0,01-0,03 per sesi |
+| LLM interviewer | sekitar 20-30 giliran x (input dengan cache + output pendek) | Harga Gemini tier berbayar belum diverifikasi, dihitung setelah spike (lihat 03-AI-ARCHITECTURE.md bagian 9) |
 | Evaluator | Fase awal via API, lalu serverless GPU per detik | Lihat 03-AI-ARCHITECTURE.md bagian 9 |
 
 Kesimpulan sementara: dengan budget di bawah USD 200/bulan, kapasitas realistis fase awal adalah ratusan sesi per bulan, bukan ribuan. Karena kuota gratis hanya 1 sesi trial per akun (K-24), biaya per user baru terkendali. Tetap perlu proteksi penyalahgunaan trial (verifikasi email, rate limit per perangkat/IP).

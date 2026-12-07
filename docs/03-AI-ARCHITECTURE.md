@@ -27,23 +27,20 @@ Prinsip: fine-tune dimulai dari **evaluator**, karena (a) jalan async sehingga m
 
 ## 2. Pemilihan Model
 
-### 2.1 LLM API (sudah diputuskan: K-21 Haiku 5.5 untuk interviewer, K-22 Opus 5.5 untuk evaluator sementara, planner, parser, coach, dan data sintetis)
+### 2.1 LLM API (K-33: Gemini untuk semua peran, tanpa Claude)
 
-Harga per 1 juta token, sumber: dokumentasi Anthropic (cache per 2026-11-03).
+| Peran | Kelas model | Catatan |
+|---|---|---|
+| Interviewer live | Gemini kelas Flash-Lite atau Flash | Dipilih dari hasil ukur latency di spike (token pertama dan kalimat pertama) dan uji kualitas Bahasa Indonesia |
+| Parser JD/CV, planner, coach | Gemini kelas Flash | Tugas terstruktur, tidak realtime |
+| Evaluator sementara, teacher data sintetis | Gemini kelas terbesar yang tersedia (Pro atau Flash terbaru) | Dipilih lewat eval set (bagian 8), karena ini yang menentukan kualitas label |
 
-| Peran | Rekomendasi | Harga input / output | Alasan |
-|---|---|---|---|
-| Interviewer live | Claude Haiku 5.5 (`claude-haiku-5-5`) | USD 0,10 / 0,50 | Latency rendah, sangat murah, cukup untuk percakapan terarah dengan plan dari orchestrator |
-| Alternatif interviewer kualitas lebih tinggi | Claude Sonnet 5.5 (`claude-sonnet-5-5`) | USD 2 / 10 | Follow-up lebih tajam, sekitar 20x lebih mahal |
-| Evaluator sementara + teacher data sintetis + planner | Claude Opus 5.5 (`claude-opus-5-5`) | USD 4 / 20 | Kualitas penalaran tertinggi di kelas Opus, dipakai untuk membuat label "teacher" |
-
-Catatan teknis untuk model Anthropic generasi ini:
-- Gunakan prompt caching untuk system prompt + rubrik + interview plan (bagian yang sama setiap giliran) agar latency dan biaya turun.
-- Untuk interviewer, gunakan effort rendah agar time-to-first-token cepat.
-- Generasi data sintetis berjumlah besar memakai Message Batches API (diskon 50%, async).
-- Instruksi di tengah percakapan (peringatan waktu, ganti fase) dikirim sebagai pesan sistem di tengah percakapan agar cache tidak rusak.
-
-Alternatif provider lain (OpenAI, Google Gemini) juga valid. Pilihan akhir sebaiknya lewat uji A/B kecil pada eval set (bagian 8) untuk Bahasa Indonesia.
+Aturan:
+- **Tier gratis hanya untuk spike dan data tiruan.** Di tier gratis, Google boleh memakai prompt dan balasan untuk mengembangkan produknya dan reviewer manusia boleh membacanya. Sebelum user nyata masuk, produksi wajib memakai tier berbayar (D-14, 07-PRIVACY-SECURITY.md bagian 8).
+- Nama model dan harga tidak ditulis di sini karena berubah cepat. Lihat daftar model akun lewat `pnpm spike:voice --list-models` dan halaman harga resmi sebelum menghitung biaya.
+- Fitur penghemat (context caching untuk system prompt + rubrik + plan, dan Batch API untuk data sintetis) perlu diverifikasi di dokumentasi Gemini dan diukur sebelum diandalkan.
+- Instruksi di tengah percakapan (peringatan waktu, ganti fase) dikirim sebagai bagian dari giliran berikutnya dari orchestrator.
+- Parameter latency (misalnya budget thinking) berbeda antar model Gemini. Ukur, jangan mengasumsikan.
 
 ### 2.2 Model open-weight untuk fine-tune
 
@@ -186,7 +183,7 @@ Output: recap summary sesi (pengganti rekaman), 3 kekuatan utama, 3 prioritas pe
 
 | Sumber | Untuk | Catatan |
 |---|---|---|
-| A. Data sintetis dari LLM besar | Volume utama awal | Claude Opus 5.5 membuat transkrip kandidat sintetis dengan kualitas yang **sengaja divariasikan** (skor 1 sampai 4 per dimensi), berbagai role, level, bahasa, logat tulisan, dan code-switching ID-EN. Lalu memberi skor dengan rubrik |
+| A. Data sintetis dari LLM besar | Volume utama awal | Gemini (kelas terbesar) membuat transkrip kandidat sintetis dengan kualitas yang **sengaja divariasikan** (skor 1 sampai 4 per dimensi), berbagai role, level, bahasa, logat tulisan, dan code-switching ID-EN. Lalu memberi skor dengan rubrik |
 | B. Transkrip dari HR mitra | Realisme | Hanya dengan consent tertulis dari kandidat dan perusahaan, dianonimkan. Mitra belum ada, mulai 1-2 HR (K-26) |
 | C. Dataset publik | Pelengkap | Contoh kandidat: MIT Interview Dataset (Naim et al., mock interview dengan rating). Cek lisensi dan izin penggunaan komersial sebelum dipakai. Dataset tanya-jawab interview di Hugging Face/Kaggle untuk variasi pertanyaan |
 | D. Anotasi manual HR | **Gold label** | Mulai 1-2 HR (K-26), target 3-5 HR. Menilai sampel dengan rubrik v1.0. Ini yang menentukan "kebenaran" |
@@ -198,10 +195,10 @@ Output: recap summary sesi (pengganti rekaman), 3 kekuatan utama, 3 prioritas pe
 Bank role + JD (publik/sintetis)
         |
         v
-Generator transkrip sintetis (Opus 5.5, Batch API)  <- target skor per dimensi ditentukan dulu
+Generator transkrip sintetis (Gemini kelas terbesar)  <- target skor per dimensi ditentukan dulu
         |
         v
-Teacher scoring (Opus 5.5 + rubrik)  ---- cek: apakah skor teacher cocok dengan target? buang yang tidak konsisten
+Teacher scoring (Gemini kelas terbesar + rubrik)  ---- cek: apakah skor teacher cocok dengan target? buang yang tidak konsisten
         |
         v
 Sampling untuk HR (stratified per tipe, level, skor)
@@ -227,7 +224,7 @@ Target ukuran awal (perkiraan, disesuaikan hasil eksperimen):
 
 ### 7.4 Gate deployment (wajib)
 Model fine-tune hanya menggantikan evaluator API jika pada **test set HR**:
-1. Quadratic weighted kappa vs HR tidak lebih rendah dari evaluator API (Opus 5.5).
+1. Quadratic weighted kappa vs HR tidak lebih rendah dari evaluator API (Gemini).
 2. Grounding (kutipan valid) 98% atau lebih.
 3. Tidak ada regresi pada uji bias (bagian 8.3).
 4. Biaya per sesi lebih rendah.
@@ -266,17 +263,19 @@ Dinilai dengan LLM-as-judge + sampel review manusia:
 
 ---
 
-## 9. Biaya AI per Sesi (perkiraan, sesi 20 menit)
+## 9. Biaya AI per Sesi (sesi 20 menit)
 
-| Komponen | Perkiraan token | Perkiraan biaya |
+Angka biaya sebelumnya memakai harga model Claude dan sudah tidak berlaku setelah K-33. Biaya Gemini dihitung ulang setelah harga tier berbayar diverifikasi di halaman resmi dan latency/kualitas model terpilih sudah diukur.
+
+| Komponen | Perkiraan token | Biaya |
 |---|---|---|
-| Parser JD + CV + Planner (Opus 5.5) | sekitar 10K input, 2K output | sekitar USD 0,08 |
-| Interviewer (Haiku 5.5, dengan cache) | sekitar 100K input total, 3K output | sekitar USD 0,01-0,02 |
-| Evaluator fase awal (Opus 5.5) | sekitar 30K input, 10K output (termasuk penalaran) | sekitar USD 0,30 |
+| Parser JD + CV + Planner (Gemini kelas Flash) | sekitar 10K input, 2K output | belum dihitung |
+| Interviewer (Gemini kelas Flash-Lite/Flash) | sekitar 100K input total, 3K output | belum dihitung |
+| Evaluator fase awal (Gemini kelas terbesar) | sekitar 30K input, 10K output (termasuk penalaran) | belum dihitung |
 | Evaluator fine-tune (serverless GPU) | beberapa puluh detik GPU | perkiraan USD 0,01-0,05 (verifikasi tarif) |
-| Coach / report (Opus 5.5) | sekitar 15K input, 3K output | sekitar USD 0,12 |
+| Coach / report (Gemini kelas Flash) | sekitar 15K input, 3K output | belum dihitung |
 
-Dengan evaluator API, biaya AI (tanpa STT/TTS) sekitar USD 0,5 per sesi. Setelah evaluator fine-tune lolos gate, biayanya turun signifikan. Memindahkan planner atau coach ke model yang lebih murah adalah keputusan pemilik produk, dan butuh data eval terlebih dahulu.
+Setelah evaluator fine-tune lolos gate, biaya evaluator turun signifikan. Memindahkan planner atau coach ke model yang lebih murah butuh data eval terlebih dahulu.
 
 ---
 

@@ -35,8 +35,8 @@ Dokumen ini mencatat apa yang sudah diputuskan oleh pemilik produk, dan apa yang
 | ID | Topik | Keputusan | Dulu |
 |---|---|---|---|
 | K-20 | Transkrip teks | Disimpan selama akun aktif. User bisa menghapus per sesi atau seluruh akun | D-01 |
-| K-21 | Model interviewer live | Claude Haiku 5.5 (`claude-haiku-5-5`) | D-02 |
-| K-22 | Model evaluator sementara, planner, parser, coach, dan data sintetis | Claude Opus 5.5 (`claude-opus-5-5`) | D-02 |
+| K-21 | Model interviewer live | Claude Haiku 5.5 (`claude-haiku-5-5`). **Digantikan oleh K-33** | D-02 |
+| K-22 | Model evaluator sementara, planner, parser, coach, dan data sintetis | Claude Opus 5.5 (`claude-opus-5-5`). **Digantikan oleh K-33** | D-02 |
 | K-23 | Auth | Supabase Auth | D-04 |
 | K-24 | Kuota gratis | Hanya 1 sesi trial per akun (seumur akun, bukan per bulan) | D-05 |
 | K-25 | Paket berbayar | 2 paket: Basic dan Pro (harga Rupiah ditentukan setelah riset pasar) | D-05 |
@@ -46,6 +46,13 @@ Dokumen ini mencatat apa yang sudah diputuskan oleh pemilik produk, dan apa yang
 | K-29 | Gaya visual | Muda dan playful (warna cerah, ramah untuk fresh graduate) | D-09 |
 | K-30 | Identitas perusahaan di sesi | Netral: interviewer menyebut "perusahaan yang Anda lamar", tidak mengarang fakta perusahaan nyata | D-10 |
 | K-31 | Subtitle live | Default mati, user bisa menyalakan | D-11 |
+
+### 1.3 Putaran 3 (2026-12-07)
+
+| ID | Topik | Keputusan |
+|---|---|---|
+| K-32 | LLM untuk spike dan pengembangan | Gemini tier gratis selama fase uji, karena butuh yang gratis. Hanya data tiruan |
+| K-33 | LLM produksi | Gemini penuh untuk semua peran (interviewer, parser, planner, coach, evaluator sementara, data sintetis). Tidak memakai Claude. Menggantikan K-21 dan K-22. Syarat: tier berbayar sebelum user nyata |
 
 ## 2. Rekomendasi yang Masih Perlu Dikonfirmasi
 
@@ -62,6 +69,7 @@ Dokumen ini mencatat apa yang sudah diputuskan oleh pemilik produk, dan apa yang
 |---|---|---|
 | D-03 | Vendor STT dan TTS | Setelah uji head-to-head di Fase 0 |
 | D-12 | Harga Basic dan Pro dalam Rupiah, serta isi tiap paket (jumlah sesi, fitur) | Sebelum Fase 4, setelah riset pasar dan data biaya per sesi dari Fase 0-1 |
+| D-14 | Model Gemini spesifik per peran (interviewer, evaluator) dan verifikasi syarat data tier berbayar (tidak dipakai untuk training/review). Harga tier berbayar juga perlu diverifikasi karena biaya per sesi belum dihitung ulang | Interviewer: setelah ukur latency di spike. Evaluator: dengan eval set. Syarat data dan harga: sebelum closed beta (Fase 3) |
 | D-13 | Kompensasi untuk 1-2 HR mitra awal (dibayar per item, barter, atau advisor) | Sebelum Fase 2 |
 
 ## 4. Catatan Dampak Keputusan

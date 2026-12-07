@@ -78,3 +78,9 @@ Setiap consent dicatat dengan versi teks dan timestamp.
 - Transkrip dari HR mitra: wajib consent tertulis dari kandidat asli dan perusahaan, dianonimkan sebelum masuk pipeline (nama, perusahaan, angka sensitif diganti).
 - Anotator menandatangani perjanjian kerahasiaan.
 - Dataset diberi versi, dan setiap item punya sumber + status consent agar bisa dihapus jika consent dicabut.
+
+## 8. Catatan Penyedia LLM Tier Gratis
+
+Penyedia LLM di tier gratis (misalnya Gemini API unpaid quota) dapat memakai input dan output untuk pengembangan produk mereka dan memberi akses ke reviewer manusia, menurut syarat layanan yang berlaku saat dokumen ini ditulis (perlu dicek ulang). Karena itu:
+- Tier gratis hanya boleh dipakai untuk spike dan pengembangan dengan **data tiruan**, bukan transkrip, CV, atau JD milik user nyata.
+- Sebelum user nyata masuk, penyedia LLM harus memakai tier berbayar dengan syarat yang tidak memakai data untuk training (D-14).

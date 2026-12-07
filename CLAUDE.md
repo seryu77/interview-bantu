@@ -6,4 +6,4 @@
 - Bahasa UI dan dokumen: Bahasa Indonesia, dengan dukungan Bahasa Inggris di produk.
 - Jangan gunakan karakter em dash di UI, copy, maupun dokumen.
 - Tooling: pnpm workspaces (frontend), uv workspace (Python), Supabase CLI (Postgres + Auth lokal). Command harian ada di `package.json` root dan README.
-- Model: interviewer `claude-haiku-5-5`, evaluator/planner `claude-opus-5-5` (K-21, K-22). Vendor STT/TTS belum diputuskan (D-03).
+- LLM: Gemini untuk semua peran (K-33), tanpa Claude. Tier gratis hanya untuk data tiruan; user nyata butuh tier berbayar (D-14). Vendor STT/TTS belum diputuskan (D-03).
