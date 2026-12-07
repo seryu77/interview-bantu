@@ -107,3 +107,12 @@ Segmen pertanyaan kandidat lebih panjang karena di tahap ini kualitas pertanyaan
 Identitas perusahaan (K-30): di semua tipe, interviewer menyebut "perusahaan yang Anda lamar" dan tidak mengaku sebagai karyawan perusahaan yang tertulis di JD. Nama perusahaan dari JD boleh dipakai planner untuk menyesuaikan konteks pertanyaan, tapi tidak diucapkan sebagai identitas interviewer.
 3. Closing: terima kasih, penjelasan bahwa laporan sedang disiapkan.
 4. Tidak ada feedback lisan di akhir (feedback hanya di laporan).
+
+## 7. Suara per Tipe Interview (K-34, fase uji)
+
+| Tipe | Suara |
+|---|---|
+| HR / Screening, Behavioral, Technical | Bella |
+| User / Final | Brian |
+
+Suara bawaan ElevenLabs berbahasa Inggris. Suara untuk Bahasa Indonesia dibahas di D-15.

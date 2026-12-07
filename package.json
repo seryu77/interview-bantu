@@ -13,6 +13,8 @@
     "infra:up": "docker compose -f infra/docker-compose.yml up -d",
     "infra:down": "docker compose -f infra/docker-compose.yml down",
     "supabase": "pnpm dlx supabase",
+    "spike:stt": "uv run --package interviewbantu-voice python -m interviewbantu_voice.stt_test",
+    "spike:tts": "uv run --package interviewbantu-voice python -m interviewbantu_voice.tts_test",
     "spike:voice": "uv run --package interviewbantu-voice python -m interviewbantu_voice.spike"
   }
 }

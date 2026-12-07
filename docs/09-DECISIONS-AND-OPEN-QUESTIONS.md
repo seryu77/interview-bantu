@@ -53,6 +53,7 @@ Dokumen ini mencatat apa yang sudah diputuskan oleh pemilik produk, dan apa yang
 |---|---|---|
 | K-32 | LLM untuk spike dan pengembangan | Gemini tier gratis selama fase uji, karena butuh yang gratis. Hanya data tiruan |
 | K-33 | LLM produksi | Gemini penuh untuk semua peran (interviewer, parser, planner, coach, evaluator sementara, data sintetis). Tidak memakai Claude. Menggantikan K-21 dan K-22. Syarat: tier berbayar sebelum user nyata |
+| K-34 | Suara interviewer (TTS ElevenLabs, fase uji, Bahasa Inggris) | Bella (`hpp4J3VqNfWAUOO0d1Us`) untuk interview biasa (HR/Screening, Behavioral, Technical). Brian (`nPczCjzI2devNBz1zQrb`) untuk User/Final interview. Suara bawaan ElevenLabs berbahasa Inggris, suara Indonesia belum diputuskan |
 
 ## 2. Rekomendasi yang Masih Perlu Dikonfirmasi
 
@@ -70,6 +71,7 @@ Dokumen ini mencatat apa yang sudah diputuskan oleh pemilik produk, dan apa yang
 | D-03 | Vendor STT dan TTS | Setelah uji head-to-head di Fase 0 |
 | D-12 | Harga Basic dan Pro dalam Rupiah, serta isi tiap paket (jumlah sesi, fitur) | Sebelum Fase 4, setelah riset pasar dan data biaya per sesi dari Fase 0-1 |
 | D-14 | Model Gemini spesifik per peran (interviewer, evaluator) dan verifikasi syarat data tier berbayar (tidak dipakai untuk training/review). Harga tier berbayar juga perlu diverifikasi karena biaya per sesi belum dihitung ulang | Interviewer: setelah ukur latency di spike. Evaluator: dengan eval set. Syarat data dan harga: sebelum closed beta (Fase 3) |
+| D-15 | Suara untuk Bahasa Indonesia, dan apakah pemilihan suara mengikuti tipe interview atau persona (Ramah/Netral/Tegas, K-11). Perlu uji suara asli Indonesia dari Voice Library | Sebelum closed beta (Fase 3) |
 | D-13 | Kompensasi untuk 1-2 HR mitra awal (dibayar per item, barter, atau advisor) | Sebelum Fase 2 |
 
 ## 4. Catatan Dampak Keputusan
