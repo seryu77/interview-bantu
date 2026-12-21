@@ -1,26 +1,80 @@
+import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useState } from "react";
+import { Route, Routes, useLocation } from "react-router";
+import Landing from "./pages/Landing";
+import Report from "./pages/Report";
+import Room from "./pages/Room";
+import Setup from "./pages/Setup";
+import { NotFound, Privacy } from "./pages/Simple";
 
-type Health = { status: string } | null;
+function ScrollManager() {
+  const { pathname, hash } = useLocation();
+  useEffect(() => {
+    if (hash) {
+      const el = document.getElementById(hash.slice(1));
+      if (el) {
+        requestAnimationFrame(() => el.scrollIntoView({ behavior: "smooth" }));
+        return;
+      }
+    }
+    window.scrollTo({ top: 0 });
+  }, [pathname, hash]);
+  return null;
+}
+
+function Toast() {
+  const loc = useLocation();
+  const [msg, setMsg] = useState<string | null>(null);
+  useEffect(() => {
+    const m = (loc.state as { toast?: string } | null)?.toast;
+    if (!m) return;
+    setMsg(m);
+    const id = setTimeout(() => setMsg(null), 3500);
+    return () => clearTimeout(id);
+  }, [loc.state]);
+  return (
+    <div className="pointer-events-none fixed inset-x-0 bottom-6 z-50 flex justify-center px-4" aria-live="polite">
+      <AnimatePresence>
+        {msg && (
+          <motion.p
+            initial={{ y: 30, opacity: 0 }}
+            animate={{ y: 0, opacity: 1 }}
+            exit={{ y: 20, opacity: 0 }}
+            className="rounded-full bg-ink px-5 py-3 font-semibold text-paper shadow-xl"
+            data-testid="toast"
+          >
+            {msg}
+          </motion.p>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
 
 export default function App() {
-  const [health, setHealth] = useState<Health>(null);
-  const [error, setError] = useState(false);
-
-  useEffect(() => {
-    fetch("/api/v1/health")
-      .then((r) => r.json())
-      .then(setHealth)
-      .catch(() => setError(true));
-  }, []);
-
+  const location = useLocation();
   return (
-    <main className="min-h-screen flex flex-col items-center justify-center gap-4 p-6">
-      <h1 className="text-4xl font-bold">InterviewBantu</h1>
-      <p className="text-lg text-gray-600">Latihan wawancara kerja dengan AI, langsung lewat suara.</p>
-      <p className="text-sm">
-        Status API:{" "}
-        {error ? "tidak terhubung" : health ? health.status : "memeriksa..."}
-      </p>
-    </main>
+    <>
+      <ScrollManager />
+      <AnimatePresence mode="wait">
+        <motion.div
+          key={location.pathname}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0, transition: { duration: 0.12 } }}
+          transition={{ duration: 0.25 }}
+        >
+          <Routes location={location}>
+            <Route path="/" element={<Landing />} />
+            <Route path="/mulai" element={<Setup />} />
+            <Route path="/sesi/:id" element={<Room />} />
+            <Route path="/laporan/:id" element={<Report />} />
+            <Route path="/privasi" element={<Privacy />} />
+            <Route path="*" element={<NotFound />} />
+          </Routes>
+        </motion.div>
+      </AnimatePresence>
+      <Toast />
+    </>
   );
 }

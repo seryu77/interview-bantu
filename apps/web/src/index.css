@@ -1,1 +1,128 @@
 @import "tailwindcss";
+
+/* Token desain InterviewBantu. Asal: ui-ux-pro-max (palet Job Board + aksen playful K-29),
+   disesuaikan: halaman publik terang dan hangat, ruang interview gelap dan tenang seperti aplikasi video call. */
+@theme {
+  --font-display: "Bricolage Grotesque Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Plus Jakarta Sans Variable", ui-sans-serif, system-ui, sans-serif;
+
+  --color-ink: #15132b;
+  --color-ink-soft: #4d4a66;
+  --color-paper: #fbf8f3;
+  --color-card: #ffffff;
+  --color-line: #e8e2d8;
+
+  --color-brand: #3a55f5;
+  --color-brand-deep: #2639c9;
+  --color-brand-tint: #e7ebff;
+  --color-lime: #d4f25a;
+  --color-lime-deep: #b6d93a;
+  --color-coral: #ff6b4a;
+  --color-coral-tint: #ffe6de;
+  --color-sun: #ffc93c;
+
+  --color-ok: #15803d;
+  --color-warn: #b45309;
+  --color-danger: #dc2626;
+
+  --color-room: #0e1016;
+  --color-tile: #1a1d26;
+  --color-tile-2: #252935;
+  --color-room-line: #2e3342;
+  --color-room-text: #e9ebf2;
+  --color-room-muted: #a3a9ba;
+
+  --radius-xl2: 1.25rem;
+  --shadow-pop: 0 1px 0 #15132b, 0 6px 0 -2px #15132b;
+  --ease-out-quint: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    scroll-behavior: smooth;
+  }
+  body {
+    @apply bg-paper font-sans text-ink antialiased;
+    font-size: 16px;
+    line-height: 1.6;
+  }
+  h1,
+  h2,
+  h3 {
+    @apply font-display;
+    text-wrap: balance;
+    letter-spacing: -0.02em;
+  }
+  p {
+    text-wrap: pretty;
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-brand);
+    outline-offset: 2px;
+    border-radius: 6px;
+  }
+  .dark-room :focus-visible {
+    outline-color: var(--color-lime);
+  }
+  button:not(:disabled),
+  a,
+  [role="button"],
+  label[for],
+  summary {
+    cursor: pointer;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+@layer components {
+  .container-page {
+    @apply mx-auto w-full max-w-6xl px-5 sm:px-8;
+  }
+  .grain {
+    background-image: radial-gradient(rgba(21, 19, 43, 0.06) 1px, transparent 1px);
+    background-size: 18px 18px;
+  }
+  .field {
+    @apply w-full rounded-xl border-2 border-line bg-white px-4 py-3 text-base text-ink placeholder:text-ink-soft/70;
+    transition: border-color 150ms var(--ease-out-quint);
+  }
+  .field:focus {
+    @apply border-brand outline-none;
+  }
+  .field[aria-invalid="true"] {
+    @apply border-danger;
+  }
+}
+
+@keyframes ring-pulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(212, 242, 90, 0.55);
+  }
+  100% {
+    box-shadow: 0 0 0 14px rgba(212, 242, 90, 0);
+  }
+}
+.speaking-ring {
+  animation: ring-pulse 1.2s ease-out infinite;
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: white;
+  }
+}
