@@ -40,6 +40,8 @@ async def run(lang: str, seconds: float, model: str, endpointing_ms: int) -> Non
         "channels": 1,
         "interim_results": "true",
         "endpointing": endpointing_ms,
+        "utterance_end_ms": 1000,
+        "vad_events": "true",
         "smart_format": "true",
     }
     url = f"{URL}?{urlencode(params)}"
@@ -53,6 +55,7 @@ async def run(lang: str, seconds: float, model: str, endpointing_ms: int) -> Non
     final_lags: list[float] = []
     speech_final_lags: list[float] = []
     first_partial_lags: list[float] = []
+    utterance_end_lags: list[float] = []
 
     async with websockets.connect(url, additional_headers={"Authorization": f"Token {key}"}) as ws:
         t0 = time.perf_counter()
@@ -75,6 +78,11 @@ async def run(lang: str, seconds: float, model: str, endpointing_ms: int) -> Non
                 seen_partial_for_utterance = False
                 async for msg in ws:
                     data = json.loads(msg)
+                    if data.get("type") == "UtteranceEnd":
+                        lag = ((time.perf_counter() - t0) - data["last_word_end"]) * 1000
+                        utterance_end_lags.append(lag)
+                        print(f"[UTTERANCE_END lag={lag:6.0f}ms] (user selesai bicara)")
+                        continue
                     if data.get("type") != "Results":
                         continue
                     text = data["channel"]["alternatives"][0].get("transcript", "")
@@ -102,6 +110,7 @@ async def run(lang: str, seconds: float, model: str, endpointing_ms: int) -> Non
         ("Partial pertama per ucapan", first_partial_lags),
         ("Hasil final", final_lags),
         ("Speech final (akhir ucapan)", speech_final_lags),
+        ("Utterance end (cadangan)", utterance_end_lags),
     ]:
         if vals:
             print(
