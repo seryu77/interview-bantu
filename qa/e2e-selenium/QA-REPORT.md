@@ -1,0 +1,94 @@
+# Laporan QA: InterviewBantu Web (Fase 1)
+
+| | |
+|---|---|
+| Tanggal | 21 Desember 2026 |
+| Objek uji | `apps/web` (React 19, Vite 7), mode demo tanpa backend, dengan maskot Gembul sebagai interviewer |
+| Alat | Selenium WebDriver 4.55.0, JUnit Jupiter 6.1.3, AssertJ 3.27.7, Java 21 |
+| Browser | Firefox 157 headless, perangkat mikrofon dan kamera palsu |
+| Pendekatan | Tes skenario berbasis Page Object, ditambah eksplorasi acak "pengguna awam" |
+
+## 1. Ringkasan
+
+| Kelas tes | Jumlah tes | Hasil akhir |
+|---|---|---|
+| Halaman landing | 13 | lolos |
+| Wizard persiapan sesi | 8 | lolos |
+| Ruang interview | 9 | lolos |
+| Halaman laporan | 5 | lolos |
+| Skenario pengguna awam | 12 | lolos |
+| Eksplorasi: klik semua tombol | 9 | lolos |
+| **Total** | **56** | **56 lolos, 0 gagal** |
+
+Selama pengujian, tes menemukan **5 masalah di aplikasi** dan semuanya sudah diperbaiki. Tes juga menemukan **4 masalah di kode tes sendiri** (timing animasi dan satu ekspektasi yang salah), yang juga sudah diperbaiki.
+
+## 2. Bug aplikasi yang ditemukan
+
+| ID | Ditemukan oleh | Masalah | Dampak ke user | Perbaikan | Status |
+|---|---|---|---|---|---|
+| BUG-01 | `LandingPageTest.languageToggle` | Setelah bahasa diganti ke English, judul hero tetap berbahasa Indonesia | User berbahasa Inggris melihat judul campur bahasa | Animasi SplitText (GSAP) mengubah DOM judul sehingga React tidak bisa memperbaruinya. Judul diberi `key={lang}` agar dibuat ulang saat bahasa berganti | Selesai |
+| BUG-02 | `NaiveUserJourneyTest.refreshMidInterview` | Refresh halaman di tengah interview membuat interviewer mengulang pertanyaan pembuka. Transkrip mencatat pembuka dua kali | Percakapan terasa rusak, laporan berisi duplikat | Ruang interview kini melanjutkan dari giliran terakhir di transkrip. Pertanyaan terakhir diucapkan ulang tanpa dicatat dua kali | Selesai |
+| BUG-03 | `NaiveUserJourneyTest.backAndForward` | Tombol Back lalu Forward browser memicu masalah yang sama dengan BUG-02 | Sama dengan BUG-02 | Perbaikan yang sama | Selesai |
+| BUG-04 | `ExploratoryClickAllTest` (temuan INFO) | Tombol "Mulai latihan" di header tidak bereaksi saat user sudah di halaman wizard | Tombol mati membingungkan | Tombol disembunyikan di halaman wizard | Selesai |
+| BUG-05 | `ExploratoryClickAllTest` (temuan INFO) | Tombol subtitle dan panel transkrip selalu mengirim `aria-pressed="true"`, walau sedang mati | Pengguna pembaca layar mendapat status yang salah | `aria-pressed` kini mengikuti status tombol | Selesai |
+
+Perbaikan pencegahan: kiriman jawaban ganda kini ditolak di sisi app (penjaga `stage !== "user"`). Tes klik dua kali (`doubleClickSend`) sudah lolos sebelum penjaga ini ditambahkan, jadi ini bukan bug yang terbukti, hanya lapisan pengaman tambahan.
+
+## 3. Masalah di kode tes yang diperbaiki
+
+| Masalah | Penyebab | Perbaikan |
+|---|---|---|
+| Kartu tipe interview "tidak terlihat" | Kartu muncul lewat animasi saat digulir (ScrollTrigger). Tes menunggu elemen terlihat tanpa menggulir | Helper `click` dan `visible` kini menggulir ke elemen dulu, seperti user |
+| Menu HP tidak berisi tombol mulai | Teks dibaca saat animasi buka menu belum selesai | Menunggu sampai teks tombol muncul |
+| Panel transkrip "masih terbuka" | Dicek saat animasi tutup berjalan | Menunggu panel hilang |
+| Hapus sesi lalu Back | Ekspektasi tes salah: Back membawa ke ruang interview, bukan laporan, karena hapus memakai `replace` | Ekspektasi diubah: halaman harus menyatakan sesi tidak ada dan tidak menampilkan skor |
+| Penjelajah macet di laporan contoh | Penjelajah mengklik "Cetak atau simpan PDF" dan dialog cetak browser memblokir WebDriver | `window.print` diganti penghitung, klik dicatat sebagai "dialog cetak terbuka" |
+
+## 4. Temuan eksplorasi pengguna awam
+
+Penjelajah mengklik setiap elemen yang terlihat bisa diklik di 10 keadaan awal (landing desktop dan HP, 4 langkah wizard, ruang interview, laporan contoh, privasi, 404) dalam urutan acak dengan seed `20260208`.
+
+| Tingkat | Jumlah (run sebelum perbaikan BUG-04) | Catatan |
+|---|---|---|
+| BUG | 0 | Tidak ada error JavaScript, halaman kosong, atau link ke 404 |
+| WARNING | 1 | Kartu tipe Behavioral tertutup header lengket di titik klik. User manusia mengklik bagian kartu yang terlihat, jadi ini artefak tes. Dicatat untuk ditinjau |
+| INFO | 7 | 2 dari tombol mati di header (BUG-04). Sisanya klik label teks yang hanya memindahkan fokus ke input, perilaku normal |
+| OK | 200 | |
+
+Laporan lengkap per klik: `target/qa-report/exploration.html` (dibuat ulang setiap run). Salinan dari run terakhir disimpan di `exploration-report.html`.
+
+## 5. Yang belum dicakup
+
+- Jawaban lewat suara (Web Speech API) hanya ada di Chrome dan Edge. Tes berjalan di Firefox, jadi jalur suara belum dites otomatis. Jalur ketik dites penuh.
+- Suara interviewer dimatikan di tes. Gerak mulut avatar memakai jadwal waktu, bukan audio asli.
+- Backend belum ada di fase ini. Interviewer dan penilaian masih versi lokal (aturan sederhana). Tes perlu diperbarui saat Gemini dan evaluator terhubung.
+- Belum ada uji aksesibilitas otomatis menyeluruh (misalnya axe-core). Yang dites: urutan Tab, link lewati ke konten, label ARIA berubah saat tombol ditekan, Escape menutup dialog.
+- Belum ada uji lintas browser (Chrome, Safari) dan uji performa.
+
+## 6. Hasil run terakhir
+
+Run lengkap terakhir, 21 Desember 2026, Firefox headless, seed `20260208`, setelah Gembul dipasang sebagai interviewer dan di hero:
+
+| Kelas | Tes | Gagal | Error | Waktu |
+|---|---|---|---|---|
+| Ruang interview | 9 | 0 | 0 | 134 dtk |
+| Wizard persiapan sesi | 8 | 0 | 0 | 60 dtk |
+| Skenario pengguna awam | 12 | 0 | 0 | 130 dtk |
+| Halaman landing | 13 | 0 | 0 | 96 dtk |
+| Eksplorasi: klik semua tombol | 9 | 0 | 0 | 339 dtk |
+| Halaman laporan | 5 | 0 | 0 | 42 dtk |
+| **Total** | **56** | **0** | **0** | **sekitar 13 menit** |
+
+Eksplorasi pada run ini: 217 klik, 0 BUG, 1 WARNING (kartu tertutup header lengket, artefak tes), 5 INFO. Salah satu INFO adalah BUG-05. Setelah BUG-05 diperbaiki, `InterviewRoomTest` dijalankan ulang dan tetap lolos 9 dari 9.
+
+## 7. Cara mengulang
+
+```bash
+pnpm dev:web
+```
+
+```bash
+cd qa/e2e-selenium && mvn test
+```
+
+Detail opsi ada di `README.md`.
