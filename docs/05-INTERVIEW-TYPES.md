@@ -116,3 +116,5 @@ Identitas perusahaan (K-30): di semua tipe, interviewer menyebut "perusahaan yan
 | User / Final | Brian |
 
 Suara bawaan ElevenLabs berbahasa Inggris. Suara untuk Bahasa Indonesia dibahas di D-15.
+
+Tampilan interviewer di UI adalah maskot Gembul berjas untuk semua tipe (K-38). Tabel di atas hanya menentukan suara TTS.
