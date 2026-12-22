@@ -637,6 +637,8 @@ version = "0.0.0"
 source = { editable = "services/api" }
 dependencies = [
     { name = "fastapi" },
+    { name = "google-genai" },
+    { name = "interviewbantu-evaluator" },
     { name = "pydantic-settings" },
     { name = "uvicorn", extra = ["standard"] },
 ]
@@ -644,6 +646,8 @@ dependencies = [
 [package.metadata]
 requires-dist = [
     { name = "fastapi", specifier = ">=0.115" },
+    { name = "google-genai", specifier = ">=1.0" },
+    { name = "interviewbantu-evaluator", editable = "services/evaluator" },
     { name = "pydantic-settings", specifier = ">=2.4" },
     { name = "uvicorn", extras = ["standard"], specifier = ">=0.30" },
 ]

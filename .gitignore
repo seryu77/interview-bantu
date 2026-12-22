@@ -19,3 +19,5 @@ graphify-out/
 *.mp4
 ml/data/raw/
 ml/data/private/
+# Database SQLite lokal API (hackathon)
+.data/
