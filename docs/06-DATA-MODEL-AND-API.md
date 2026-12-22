@@ -74,7 +74,26 @@ Catatan:
 
 ---
 
-## 2. REST API (FastAPI)
+## 2. REST API versi hackathon (sudah dibangun)
+
+Lingkup K-36: tanpa auth, SQLite lokal (`IB_DB_PATH`), interview berbasis teks lewat REST. Loop suara WebSocket akan memakai alur yang sama. Interviewer `IB_INTERVIEWER=script` (naskah tetap) atau `gemini` (K-33, naskah jadi cadangan bila Gemini gagal). Evaluator sementara berbasis aturan (`demo-rules-v1`), sama dengan evaluator demo di web.
+
+| Method | Path | Fungsi | Error |
+|---|---|---|---|
+| GET | /health | Status server | |
+| POST | /sessions | Buat sesi (screening atau behavioral). 201 + header Location | 422 isian tidak valid atau tipe belum tersedia |
+| GET | /sessions?limit= | Riwayat, terbaru di atas (limit 1-100) | 422 |
+| GET | /sessions/{id} | Detail sesi | 404 |
+| POST | /sessions/{id}/start | Sapaan pembuka Gembul, status live | 409 bila sudah dimulai |
+| POST | /sessions/{id}/answer | Jawaban user (`text`, `input_mode`, `duration_ms`), balasan AI, `done` | 409 bila belum live, 422 teks kosong atau lebih dari 4000 karakter |
+| POST | /sessions/{id}/end | Akhiri lebih awal, laporan dibuat | 409 bila sudah selesai |
+| GET | /sessions/{id}/transcript | Semua giliran | 404 |
+| GET | /sessions/{id}/report | Laporan skor | 409 bila sesi belum selesai |
+| DELETE | /sessions/{id} | Hapus sesi, transkrip, laporan | 404 |
+
+Kontrak respons: `qa/e2e-selenium/src/test/resources/schemas/`. Tes: `services/api/tests` (pytest) dan `qa/e2e-selenium/.../api` (REST Assured).
+
+## 3. REST API target (FastAPI)
 
 Prefix: `/api/v1`. Auth: bearer token (JWT dari penyedia auth).
 
@@ -120,7 +139,7 @@ Prefix: `/api/v1`. Auth: bearer token (JWT dari penyedia auth).
 
 ---
 
-## 3. Pesan Realtime (LiveKit data channel)
+## 4. Pesan Realtime (LiveKit data channel)
 
 Agent ke browser:
 | Event | Payload |
