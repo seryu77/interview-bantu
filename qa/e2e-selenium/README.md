@@ -1,6 +1,6 @@
-# InterviewBantu E2E: Selenium + JUnit
+# InterviewBantu QA: Selenium, REST Assured, JUnit
 
-Proyek tes otomatis untuk web InterviewBantu. Tes ditulis dari sudut pandang **pengguna awam**: orang yang baru pertama kali membuka aplikasi, tidak membaca petunjuk, menekan tombol berkali-kali, memakai tombol Back browser, dan mengetik isian aneh.
+Proyek tes otomatis untuk web dan API InterviewBantu. Tes ditulis dari sudut pandang **pengguna awam**: orang yang baru pertama kali membuka aplikasi, tidak membaca petunjuk, menekan tombol berkali-kali, memakai tombol Back browser, dan mengetik isian aneh.
 
 ## Stack
 
@@ -11,6 +11,7 @@ Proyek tes otomatis untuk web InterviewBantu. Tes ditulis dari sudut pandang **p
 | JUnit Jupiter | 6.1.3 | Runner, `@DisplayName`, tes berparameter |
 | AssertJ | 3.27.7 | Assertion yang mudah dibaca |
 | Jackson | 2.23.1 | Membaca state app dan menulis laporan JSON |
+| REST Assured | 7.0.1 | Tes API: request, assertion respons, validasi JSON schema |
 | Maven Surefire | 3.7.0 | Menjalankan tes dan laporan XML/HTML |
 
 Driver browser (geckodriver atau chromedriver) diunduh otomatis oleh Selenium Manager.
@@ -22,7 +23,9 @@ src/test/java/id/interviewbantu/qa/
   support/    konfigurasi, pembuat browser, penangkap error JS, akses localStorage, screenshot saat gagal
   pages/      Page Object: LandingPage, SetupPage, RoomPage, ReportPage
   explorer/   NaiveUserExplorer (klik acak semua tombol) dan penulis laporan eksplorasi
-  tests/      kelas tes
+  tests/      kelas tes browser
+  api/        tes API REST Assured (SessionApi, kelas tes, @Tag("api"))
+src/test/resources/schemas/  kontrak JSON respons API
 ```
 
 | Kelas tes | Isi |
@@ -34,7 +37,29 @@ src/test/java/id/interviewbantu/qa/
 | `NaiveUserJourneyTest` | Cerita pengguna awam: spam tombol, input aneh, ganti bahasa di tengah jalan, double click, refresh, Back/Forward, Escape, klik di luar dialog, URL acak, keyboard saja |
 | `ExploratoryClickAllTest` | Penjelajah mengklik semua tombol di setiap halaman dalam urutan acak |
 
+Tes API (`api/`, 73 tes):
+
+| Kelas tes | Isi |
+|---|---|
+| `HealthAndCorsApiTest` | Health check dan waktu respons, CORS untuk web app dan situs lain, 404 dan 405 |
+| `CreateSessionApiTest` | Kontrak JSON sesi, header Location, nilai default, 12 isian tidak valid, tipe yang belum tersedia, JSON rusak |
+| `InterviewFlowApiTest` | Interview utuh, persona, aturan follow-up (sekali saja, peran pribadi, hasil berangka), pertanyaan kandidat, urutan transkrip |
+| `SessionLifecycleApiTest` | Urutan langkah yang salah (409), akhiri lebih awal, 404 di semua endpoint, hapus sesi, riwayat, dua jawaban bersamaan |
+| `ReportApiTest` | Kontrak laporan, bobot sama dengan rubrik, bukti dikutip dari transkrip, skor STAR lebih tinggi, WPM, kata pengisi |
+| `AbuseApiTest` | Jawaban kosong dan terlalu panjang, field audio ditolak, prompt injection, emoji dan HTML, id berbahaya, tanpa stack trace |
+
 ## Cara menjalankan
+
+Tes browser dan tes API dipisah dengan tag JUnit. Dari root repo:
+
+| Perintah | Yang dijalankan | Yang harus hidup |
+|---|---|---|
+| `pnpm test:e2e` | Tes browser saja | `pnpm dev:web` |
+| `pnpm test:api` | Tes API saja | `pnpm qa:api-server` |
+
+`pnpm qa:api-server` menjalankan API dengan database di memori dan interviewer naskah (tanpa Gemini), supaya teks AI bisa diperiksa persis dan tes tidak memakai kuota LLM.
+
+### Tes browser
 
 1. Jalankan web app di terminal lain:
 
@@ -42,10 +67,10 @@ src/test/java/id/interviewbantu/qa/
 pnpm dev:web
 ```
 
-2. Jalankan semua tes (Firefox headless):
+2. Jalankan tes browser (Firefox headless):
 
 ```bash
-cd qa/e2e-selenium && mvn test
+cd qa/e2e-selenium && mvn test -DexcludedGroups=api
 ```
 
 Pilihan lain:
@@ -65,10 +90,27 @@ mvn test -DbaseUrl=https://staging.contoh.id -Dseed=42
 | Property | Default | Keterangan |
 |---|---|---|
 | `baseUrl` | `http://localhost:5173` | Alamat web yang dites |
+| `apiUrl` | `http://localhost:8000` | Alamat API yang dites |
 | `browser` | `firefox` | `firefox` atau `chrome` |
 | `headless` | `true` | `false` untuk melihat browser bergerak |
 | `voiceRate` | `6` | Pengali kecepatan suara interviewer, supaya sesi tidak lama |
 | `seed` | `20260208` | Seed urutan klik penjelajah. Seed sama, urutan sama |
+
+### Tes API
+
+1. Jalankan API khusus tes di terminal lain:
+
+```bash
+pnpm qa:api-server
+```
+
+2. Jalankan tes API:
+
+```bash
+cd qa/e2e-selenium && mvn test -Dgroups=api
+```
+
+Kalau ada assertion yang gagal, REST Assured mencetak request dan respons lengkapnya ke konsol.
 
 ## Hasil
 

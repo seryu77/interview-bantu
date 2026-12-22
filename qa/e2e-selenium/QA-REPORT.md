@@ -1,12 +1,12 @@
-# Laporan QA: InterviewBantu Web (Fase 1)
+# Laporan QA: InterviewBantu Web dan API
 
 | | |
 |---|---|
-| Tanggal | 21 Desember 2026 |
+| Tanggal | 21 Desember 2026 (web), 22 Desember 2026 (API) |
 | Objek uji | `apps/web` (React 19, Vite 7), mode demo tanpa backend, dengan maskot Gembul sebagai interviewer |
-| Alat | Selenium WebDriver 4.55.0, JUnit Jupiter 6.1.3, AssertJ 3.27.7, Java 21 |
+| Alat | Selenium WebDriver 4.55.0, REST Assured 7.0.1, JUnit Jupiter 6.1.3, AssertJ 3.27.7, Java 21 |
 | Browser | Firefox 157 headless, perangkat mikrofon dan kamera palsu |
-| Pendekatan | Tes skenario berbasis Page Object, ditambah eksplorasi acak "pengguna awam" |
+| Pendekatan | Tes skenario berbasis Page Object, eksplorasi acak "pengguna awam", dan tes kontrak API |
 
 ## 1. Ringkasan
 
@@ -81,14 +81,58 @@ Run lengkap terakhir, 21 Desember 2026, Firefox headless, seed `20260208`, setel
 
 Eksplorasi pada run ini: 217 klik, 0 BUG, 1 WARNING (kartu tertutup header lengket, artefak tes), 5 INFO. Salah satu INFO adalah BUG-05. Setelah BUG-05 diperbaiki, `InterviewRoomTest` dijalankan ulang dan tetap lolos 9 dari 9.
 
-## 7. Cara mengulang
+## 7. Tes API (REST Assured)
+
+Objek uji: `services/api` (FastAPI), versi hackathon tanpa auth (K-36). Server tes memakai database di memori dan interviewer naskah, jadi hasilnya bisa diulang persis.
+
+| Kelas tes | Tes | Hasil |
+|---|---|---|
+| Kesehatan server dan CORS | 4 | lolos |
+| Membuat sesi | 21 | lolos |
+| Alur interview | 10 | lolos |
+| Status sesi, hapus, urutan langkah salah | 19 | lolos |
+| Laporan penilaian | 6 | lolos |
+| Isian aneh, privasi, penyalahgunaan | 13 | lolos |
+| **Total** | **73** | **73 lolos, 0 gagal** |
+
+Yang diperiksa, selain status code:
+
+- **Kontrak JSON.** Respons sesi, giliran, dan laporan divalidasi dengan JSON schema (`src/test/resources/schemas`). Field tambahan yang tidak ada di kontrak membuat tes gagal.
+- **Rubrik sebagai sumber kebenaran.** Bobot dimensi di laporan harus sama dengan `packages/rubric/rubric.v1.yaml`.
+- **Bukti tidak dikarang.** Setiap kutipan bukti di laporan harus ada persis di jawaban user.
+- **Privasi.** Field audio ditolak (422), dan tidak ada data audio di respons mana pun.
+- **Klik ganda.** Dua jawaban yang dikirim bersamaan tetap memajukan interview satu pertanyaan per jawaban, dan nomor giliran tidak loncat.
+- **Client nakal.** Prompt injection disimpan sebagai data biasa tanpa mengubah alur, id berisi SQL injection menjawab 404, dan error tidak membocorkan stack trace. Log server mencatat 0 respons 500 selama run.
+
+**Uji mutasi.** Untuk memastikan tes benar-benar bisa gagal, aturan "follow-up hanya sekali" sengaja dirusak di kode API, lalu tes dijalankan ulang. Dua tes langsung gagal: `shortAnswerProbedOnce`, dan `betterAnswersScoreHigher` (interview tidak pernah selesai karena terus digali). Setelah kode dipulihkan, semua lolos lagi.
+
+**Temuan.** Tes API belum menemukan bug di aplikasi, karena API dan tesnya ditulis bersamaan. Masalah yang ditemukan ada di kode tes:
+
+| Masalah | Perbaikan |
+|---|---|
+| Kompilasi gagal: `JsonPath` tidak ditemukan | REST Assured 7 tidak lagi membawa modul `json-path` untuk kode tes. Dependensi ditambahkan eksplisit di `pom.xml` |
+| Id berisi spasi (`1 OR 1=1`) ditolak client sebelum sampai ke server | Id dikirim sebagai path parameter yang di-encode, seperti yang dilakukan browser |
+
+Belum dicakup: tes beban, tes dengan interviewer Gemini sungguhan (teksnya tidak tetap, jadi perlu assertion yang lebih longgar), dan WebSocket suara (belum dibangun).
+
+## 8. Cara mengulang
 
 ```bash
 pnpm dev:web
 ```
 
 ```bash
-cd qa/e2e-selenium && mvn test
+pnpm test:e2e
+```
+
+Tes API, dengan server API khusus tes di terminal lain:
+
+```bash
+pnpm qa:api-server
+```
+
+```bash
+pnpm test:api
 ```
 
 Detail opsi ada di `README.md`.

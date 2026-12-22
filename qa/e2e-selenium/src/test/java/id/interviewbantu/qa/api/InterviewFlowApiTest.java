@@ -1,0 +1,176 @@
+package id.interviewbantu.qa.api;
+
+import static io.restassured.module.jsv.JsonSchemaValidator.matchesJsonSchemaInClasspath;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.equalTo;
+import static org.hamcrest.Matchers.hasSize;
+import static org.hamcrest.Matchers.notNullValue;
+import static org.hamcrest.Matchers.startsWith;
+
+import io.restassured.path.json.JsonPath;
+import io.restassured.response.Response;
+import java.util.List;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Order;
+import org.junit.jupiter.api.Test;
+
+/**
+ * Alur percakapan. Server tes memakai interviewer naskah (IB_INTERVIEWER=script), jadi teks AI
+ * bisa diperiksa persis. Dengan Gemini, kalimatnya berubah tapi fase dan urutan tetap sama.
+ */
+@Order(12)
+@DisplayName("API: alur interview")
+class InterviewFlowApiTest extends ApiTestBase {
+
+    @Test
+    @DisplayName("Interview screening utuh: pembuka, 3 pertanyaan, pertanyaan kandidat, penutup, laporan")
+    void fullScreeningInterview() {
+        String id = api.createId("screening", "friendly");
+
+        api.start(id).then()
+                .statusCode(200)
+                .body(matchesJsonSchemaInClasspath("schemas/exchange.schema.json"))
+                .body("done", equalTo(false))
+                .body("session.status", equalTo("live"))
+                .body("session.started_at", notNullValue())
+                .body("ai", hasSize(1))
+                .body("ai[0].phase", equalTo("intro"))
+                .body("ai[0].text", startsWith("Hi, I'm Gembul"))
+                .body("ai[0].text", containsString("Product Manager Intern"));
+
+        Response last = api.answerUntilDone(id, Answers.STAR, 12);
+        last.then()
+                .body(matchesJsonSchemaInClasspath("schemas/exchange.schema.json"))
+                .body("session.status", equalTo("completed"))
+                .body("session.ended_early", equalTo(false));
+
+        List<String> aiPhases = api.transcript(id).jsonPath().getList("turns.findAll { it.speaker == 'ai' }.phase");
+        assertThat(aiPhases)
+                .startsWith("intro", "warmup", "core", "core", "candidate")
+                .endsWith("closing");
+
+        api.report(id).then().statusCode(200).body("session_id", equalTo(id));
+    }
+
+    @Test
+    @DisplayName("Persona Tegas membuka dengan nada formal, berbeda dari Ramah")
+    void firmPersonaOpener() {
+        String firm = api.start(api.createId("behavioral", "firm")).path("ai[0].text");
+        String friendly = api.start(api.createId("behavioral", "friendly")).path("ai[0].text");
+        assertThat(firm).startsWith("Good morning. I'm Gembul");
+        assertThat(friendly).isNotEqualTo(firm);
+    }
+
+    /** Mulai sesi behavioral, lalu jawab pembuka dan warmup supaya sampai di pertanyaan inti pertama. */
+    private String atFirstCoreQuestion(String persona) {
+        String id = api.createId("behavioral", persona);
+        api.start(id);
+        api.answer(id, "I'm a final-year student.").then().body("ai[0].phase", equalTo("warmup"));
+        api.answer(id, "Building apps.").then()
+                .body("ai[0].phase", equalTo("core"))
+                .body("ai[0].probe", equalTo(false));
+        return id;
+    }
+
+    @Test
+    @DisplayName("Pembuka dan warmup tidak pernah digali walau jawabannya sangat pendek")
+    void introAndWarmupNeverProbed() {
+        String id = api.createId("screening", "friendly");
+        api.start(id);
+        api.answer(id, "Hi.").then().body("ai[0].probe", equalTo(false)).body("ai[0].phase", equalTo("warmup"));
+        api.answer(id, "Money.").then().body("ai[0].probe", equalTo(false)).body("ai[0].phase", equalTo("core"));
+    }
+
+    @Test
+    @DisplayName("Jawaban inti yang terlalu pendek digali tepat satu kali, lalu interview lanjut")
+    void shortAnswerProbedOnce() {
+        String id = atFirstCoreQuestion("friendly");
+        JsonPath probe = api.answer(id, Answers.SHORT).jsonPath();
+        assertThat(probe.getBoolean("ai[0].probe")).isTrue();
+        assertThat(probe.getString("ai[0].text")).contains("specific example");
+        int q = probe.getInt("ai[0].question_index");
+
+        JsonPath next = api.answer(id, Answers.SHORT).jsonPath();
+        assertThat(next.getBoolean("ai[0].probe")).as("tidak boleh digali dua kali").isFalse();
+        assertThat(next.getInt("ai[0].question_index")).isEqualTo(q + 1);
+    }
+
+    @Test
+    @DisplayName("Behavioral: cerita yang hanya menyebut 'tim' ditanya peran pribadinya")
+    void teamOnlyAnswerAsksPersonalRole() {
+        String id = atFirstCoreQuestion("friendly");
+        api.answer(id, Answers.TEAM_ONLY).then()
+                .body("ai[0].probe", equalTo(true))
+                .body("ai[0].text", containsString("What did you personally do?"));
+    }
+
+    @Test
+    @DisplayName("Behavioral: cerita tanpa hasil berangka ditanya hasilnya")
+    void noNumberAsksForResult() {
+        String id = atFirstCoreQuestion("firm");
+        String noNumbers = "During that project I decided to call the client myself and I set up a short weekly "
+                + "meeting so that everyone knew the plan, and I wrote the notes after every meeting for the team.";
+        api.answer(id, noNumbers).then()
+                .body("ai[0].probe", equalTo(true))
+                .body("ai[0].text", containsString("Give me a number"));
+    }
+
+    @Test
+    @DisplayName("Jawaban STAR lengkap langsung lanjut ke pertanyaan berikutnya tanpa digali")
+    void completeStarNotProbed() {
+        String id = atFirstCoreQuestion("friendly");
+        api.answer(id, Answers.STAR).then()
+                .body("ai[0].probe", equalTo(false))
+                .body("ai[0].phase", equalTo("core"));
+    }
+
+    /** Jawab semua pertanyaan dengan jawaban STAR sampai interviewer menanyakan "ada pertanyaan?". */
+    private String atCandidateQuestions() {
+        String id = api.createId("screening", "friendly");
+        api.start(id);
+        for (int i = 0; i < 10; i++) {
+            if ("candidate".equals(api.answer(id, Answers.STAR).path("ai[0].phase"))) return id;
+        }
+        throw new AssertionError("Fase pertanyaan kandidat tidak tercapai");
+    }
+
+    @Test
+    @DisplayName("Kandidat menjawab 'No' saat ditanya: interviewer langsung menutup")
+    void candidateHasNoQuestion() {
+        String id = atCandidateQuestions();
+        api.answer(id, "No, thank you.").then()
+                .body("done", equalTo(true))
+                .body("ai", hasSize(1))
+                .body("ai[0].phase", equalTo("closing"));
+    }
+
+    @Test
+    @DisplayName("Kandidat bertanya balik: interviewer menjawab dulu, baru menutup")
+    void candidateAsksQuestion() {
+        String id = atCandidateQuestions();
+        api.answer(id, "What does success look like in the first three months?").then()
+                .body("done", equalTo(true))
+                .body("ai", hasSize(2))
+                .body("ai[0].phase", equalTo("candidate"))
+                .body("ai[1].phase", equalTo("closing"));
+    }
+
+    @Test
+    @DisplayName("Transkrip berurutan, nomor giliran tidak loncat, jawaban user tercatat apa adanya")
+    void transcriptIsOrderedAndVerbatim() {
+        String id = api.createId("behavioral", "friendly");
+        api.start(id);
+        String answer = "  I'm a student who likes data.  ";
+        api.answer(id, answer);
+        api.answer(id, Answers.STAR);
+
+        JsonPath t = api.transcript(id).then().statusCode(200).extract().jsonPath();
+        List<Integer> seq = t.getList("turns.seq", Integer.class);
+        assertThat(seq).containsExactly(0, 1, 2, 3, 4);
+        assertThat(t.getList("turns.speaker", String.class)).containsExactly("ai", "user", "ai", "user", "ai");
+        assertThat(t.getString("turns[1].text")).isEqualTo(answer.strip());
+        assertThat(t.getString("turns[1].input_mode")).isEqualTo("text");
+        api.get(id).then().body("turn_count", equalTo(5));
+    }
+}

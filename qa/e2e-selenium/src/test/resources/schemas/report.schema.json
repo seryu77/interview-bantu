@@ -1,0 +1,38 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Report",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["session_id", "score", "readiness", "signal", "dimensions", "answers", "total_words",
+               "fillers", "avg_words", "wpm", "strengths", "improve", "rubric_version", "evaluator"],
+  "properties": {
+    "session_id": { "type": "string" },
+    "score": { "type": "integer", "minimum": 0, "maximum": 100 },
+    "readiness": { "enum": ["low", "growing", "ready", "strong"] },
+    "signal": { "enum": ["strongNo", "no", "yes", "strongYes"] },
+    "dimensions": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "score", "weight", "evidence"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[ADTN][0-9]+$" },
+          "score": { "type": "number", "minimum": 1, "maximum": 4, "multipleOf": 0.5 },
+          "weight": { "type": "number", "exclusiveMinimum": 0 },
+          "evidence": { "type": ["string", "null"] }
+        }
+      }
+    },
+    "answers": { "type": "integer", "minimum": 0 },
+    "total_words": { "type": "integer", "minimum": 0 },
+    "fillers": { "type": "integer", "minimum": 0 },
+    "avg_words": { "type": "integer", "minimum": 0 },
+    "wpm": { "type": ["integer", "null"] },
+    "strengths": { "type": "array", "items": { "type": "string" }, "maxItems": 2 },
+    "improve": { "type": "array", "items": { "type": "string" }, "maxItems": 2 },
+    "rubric_version": { "type": "string", "minLength": 1 },
+    "evaluator": { "type": "string", "minLength": 1 }
+  }
+}

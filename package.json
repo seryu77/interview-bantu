@@ -16,6 +16,8 @@
     "spike:stt": "uv run --package interviewbantu-voice python -m interviewbantu_voice.stt_test",
     "spike:tts": "uv run --package interviewbantu-voice python -m interviewbantu_voice.tts_test",
     "spike:voice": "uv run --package interviewbantu-voice python -m interviewbantu_voice.spike",
-    "test:e2e": "mvn -f qa/e2e-selenium/pom.xml test"
+    "test:e2e": "mvn -f qa/e2e-selenium/pom.xml test -DexcludedGroups=api",
+    "test:api": "mvn -f qa/e2e-selenium/pom.xml test -Dgroups=api",
+    "qa:api-server": "IB_DB_PATH=:memory: IB_INTERVIEWER=script uv run --package interviewbantu-api uvicorn interviewbantu_api.main:app --port 8000"
   }
 }

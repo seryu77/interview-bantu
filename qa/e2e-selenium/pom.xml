@@ -7,8 +7,8 @@
   <groupId>id.interviewbantu</groupId>
   <artifactId>e2e-selenium</artifactId>
   <version>1.0.0</version>
-  <name>InterviewBantu E2E (Selenium + JUnit)</name>
-  <description>Tes end-to-end dan eksplorasi "pengguna awam" untuk web InterviewBantu.</description>
+  <name>InterviewBantu QA (Selenium, REST Assured, JUnit)</name>
+  <description>Tes end-to-end web, eksplorasi "pengguna awam", dan tes API InterviewBantu.</description>
 
   <properties>
     <maven.compiler.release>21</maven.compiler.release>
@@ -18,9 +18,11 @@
     <assertj.version>3.27.7</assertj.version>
     <jackson.version>2.23.1</jackson.version>
     <slf4j.version>2.0.20</slf4j.version>
+    <restassured.version>7.0.1</restassured.version>
 
     <!-- Bisa ditimpa dari command line, misalnya -Dbrowser=chrome -Dheadless=false -->
     <baseUrl>http://localhost:5173</baseUrl>
+    <apiUrl>http://localhost:8000</apiUrl>
     <browser>firefox</browser>
     <headless>true</headless>
     <voiceRate>6</voiceRate>
@@ -64,6 +66,24 @@
       <scope>test</scope>
     </dependency>
     <dependency>
+      <groupId>io.rest-assured</groupId>
+      <artifactId>rest-assured</artifactId>
+      <version>${restassured.version}</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>io.rest-assured</groupId>
+      <artifactId>json-path</artifactId>
+      <version>${restassured.version}</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>io.rest-assured</groupId>
+      <artifactId>json-schema-validator</artifactId>
+      <version>${restassured.version}</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
       <groupId>org.slf4j</groupId>
       <artifactId>slf4j-simple</artifactId>
       <version>${slf4j.version}</version>
@@ -85,6 +105,7 @@
         <configuration>
           <systemPropertyVariables>
             <baseUrl>${baseUrl}</baseUrl>
+            <apiUrl>${apiUrl}</apiUrl>
             <browser>${browser}</browser>
             <headless>${headless}</headless>
             <voiceRate>${voiceRate}</voiceRate>

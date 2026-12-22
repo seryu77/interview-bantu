@@ -55,3 +55,5 @@ pnpm dev:web    # terminal 2, http://localhost:5173
 ```
 
 Cek kualitas: `pnpm typecheck`, `pnpm test:py`, `pnpm lint:py`, `pnpm rubric:check`.
+
+Tes otomatis Java (detail di `qa/e2e-selenium/README.md`): `pnpm test:e2e` untuk tes browser (butuh `pnpm dev:web`), `pnpm test:api` untuk tes API (butuh `pnpm qa:api-server`).

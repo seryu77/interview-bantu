@@ -15,6 +15,12 @@ public final class TestConfig {
         return url.endsWith("/") ? url.substring(0, url.length() - 1) : url;
     }
 
+    /** Alamat server API (FastAPI), untuk tes REST Assured. */
+    public static String apiUrl() {
+        String url = get("apiUrl", "API_URL", "http://localhost:8000");
+        return url.endsWith("/") ? url.substring(0, url.length() - 1) : url;
+    }
+
     public static String browser() {
         return get("browser", "BROWSER", "firefox").toLowerCase();
     }
