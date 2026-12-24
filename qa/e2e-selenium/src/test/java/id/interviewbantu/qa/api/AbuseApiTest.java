@@ -65,7 +65,7 @@ class AbuseApiTest extends ApiTestBase {
         api.answerVoice(id, Answers.STAR, 30_000).then().statusCode(200);
         api.end(id);
         for (String body : new String[] {
-                api.get(id).asString(), api.transcript(id).asString(), api.report(id).asString()}) {
+                api.get(id).asString(), api.transcript(id).asString(), api.awaitReport(id).asString()}) {
             assertThat(body).doesNotContainIgnoringCase("audio").doesNotContain("UklGR");
         }
     }
@@ -99,8 +99,9 @@ class AbuseApiTest extends ApiTestBase {
     @ValueSource(strings = {"1 OR 1=1", "'; DROP TABLE sessions; --", "..%2F..%2Fetc%2Fpasswd", "%00"})
     @DisplayName("Id sesi berbahaya menjawab 404, tabel tetap utuh")
     void hostileIds(String id) {
+        String safe = api.createId("screening", "friendly");
         api.get(id).then().statusCode(404).body("detail", equalTo("Session not found"));
-        api.list(1).then().statusCode(200);
+        api.get(safe).then().statusCode(200).body("id", equalTo(safe));
     }
 
     @Test

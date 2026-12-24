@@ -52,4 +52,11 @@ class HealthAndCorsApiTest extends ApiTestBase {
         given(spec).get("/does-not-exist").then().statusCode(404);
         given(spec).put("/sessions").then().statusCode(405);
     }
+
+    @Test
+    @DisplayName("Privasi: daftar sesi semua orang tidak bisa diminta")
+    void sessionsCannotBeListed() {
+        api.createId("screening", "friendly");
+        given(spec).get("/sessions").then().statusCode(405).body("detail", equalTo("Method Not Allowed"));
+    }
 }

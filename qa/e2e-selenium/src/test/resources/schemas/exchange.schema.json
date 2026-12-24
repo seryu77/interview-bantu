@@ -3,27 +3,93 @@
   "title": "Exchange",
   "type": "object",
   "additionalProperties": false,
-  "required": ["session", "ai", "done"],
+  "required": [
+    "session",
+    "ai",
+    "done"
+  ],
   "properties": {
-    "session": { "type": "object" },
-    "done": { "type": "boolean" },
+    "session": {
+      "type": "object"
+    },
+    "done": {
+      "type": "boolean"
+    },
     "ai": {
       "type": "array",
       "minItems": 1,
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["seq", "speaker", "text", "phase", "question_index", "probe", "input_mode", "duration_ms", "at"],
+        "required": [
+          "seq",
+          "speaker",
+          "text",
+          "phase",
+          "question_index",
+          "probe",
+          "input_mode",
+          "duration_ms",
+          "at",
+          "kind",
+          "writer",
+          "turn_id"
+        ],
         "properties": {
-          "seq": { "type": "integer", "minimum": 0 },
-          "speaker": { "const": "ai" },
-          "text": { "type": "string", "minLength": 1 },
-          "phase": { "enum": ["intro", "warmup", "core", "candidate", "closing"] },
-          "question_index": { "type": ["integer", "null"] },
-          "probe": { "type": "boolean" },
-          "input_mode": { "type": "null" },
-          "duration_ms": { "type": "null" },
-          "at": { "type": "integer" }
+          "seq": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "speaker": {
+            "const": "ai"
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1
+          },
+          "phase": {
+            "enum": [
+              "intro",
+              "warmup",
+              "core",
+              "candidate",
+              "closing"
+            ]
+          },
+          "question_index": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "probe": {
+            "type": "boolean"
+          },
+          "input_mode": {
+            "type": "null"
+          },
+          "duration_ms": {
+            "type": "null"
+          },
+          "at": {
+            "type": "integer"
+          },
+          "kind": {
+            "enum": [
+              "ask",
+              "probe",
+              "repeat",
+              "answer_candidate",
+              "close"
+            ]
+          },
+          "writer": {
+            "type": "string",
+            "minLength": 1
+          },
+          "turn_id": {
+            "type": "null"
+          }
         }
       }
     }

@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static io.restassured.module.jsv.JsonSchemaValidator.matchesJsonSchemaInClasspath;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.equalTo;
+import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.nullValue;
 
 import io.restassured.response.Response;
@@ -46,7 +47,23 @@ class CreateSessionApiTest extends ApiTestBase {
                 .body("type", equalTo(type))
                 .body("persona", equalTo(persona))
                 .body("plan.questions", equalTo(questions))
+                .body("plan.items", hasSize(questions))
+                .body("plan.items[0].phase", equalTo("intro"))
+                .body("plan.items[-1].phase", equalTo("candidate"))
                 .body("plan.minutes", equalTo(minutes));
+    }
+
+    @ParameterizedTest(name = "lowongan \"{0}\": {1}")
+    @CsvSource({"'', no_job_description", "Cari intern, job_description_too_short"})
+    @DisplayName("Tanpa lowongan yang bisa dipakai: rencana standar, dan alasannya disebut")
+    void standardPlanSaysWhy(String jd, String reason) {
+        Map<String, Object> body = SessionApi.body("behavioral", "Analyst", "friendly");
+        body.put("jd", jd);
+        api.create(body).then()
+                .statusCode(201)
+                .body("plan.source", equalTo("standard"))
+                .body("plan.reason", equalTo(reason))
+                .body("plan.competencies", hasSize(0));
     }
 
     @Test

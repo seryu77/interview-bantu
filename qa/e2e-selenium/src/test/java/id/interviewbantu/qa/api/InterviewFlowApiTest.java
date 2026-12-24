@@ -14,6 +14,8 @@ import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 /**
  * Alur percakapan. Server tes memakai interviewer naskah (IB_INTERVIEWER=script), jadi teks AI
@@ -42,7 +44,7 @@ class InterviewFlowApiTest extends ApiTestBase {
         Response last = api.answerUntilDone(id, Answers.STAR, 12);
         last.then()
                 .body(matchesJsonSchemaInClasspath("schemas/exchange.schema.json"))
-                .body("session.status", equalTo("completed"))
+                .body("session.status", equalTo("evaluating"))
                 .body("session.ended_early", equalTo(false));
 
         List<String> aiPhases = api.transcript(id).jsonPath().getList("turns.findAll { it.speaker == 'ai' }.phase");
@@ -50,7 +52,8 @@ class InterviewFlowApiTest extends ApiTestBase {
                 .startsWith("intro", "warmup", "core", "core", "candidate")
                 .endsWith("closing");
 
-        api.report(id).then().statusCode(200).body("session_id", equalTo(id));
+        api.awaitReport(id).then().statusCode(200).body("session_id", equalTo(id));
+        api.get(id).then().body("status", equalTo("completed"));
     }
 
     @Test
@@ -154,6 +157,39 @@ class InterviewFlowApiTest extends ApiTestBase {
                 .body("ai", hasSize(2))
                 .body("ai[0].phase", equalTo("candidate"))
                 .body("ai[1].phase", equalTo("closing"));
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @ValueSource(strings = {"No, but what is the salary range?", "Now, what are the hours?"})
+    @DisplayName("Pertanyaan yang diawali 'No' atau 'Now' tetap dijawab, bukan dianggap menolak")
+    void questionStartingWithNo(String text) {
+        api.answer(atCandidateQuestions(), text).then()
+                .body("ai", hasSize(2))
+                .body("ai[0].kind", equalTo("answer_candidate"));
+    }
+
+    @Test
+    @DisplayName("Minta diulang: pertanyaan yang sama diucapkan lagi, dan jawaban berikutnya tetap untuk soal itu")
+    void repeatRequest() {
+        String id = atFirstCoreQuestion("friendly");
+        String question = "Tell me about a time you disagreed with a teammate or a manager. What happened?";
+        api.answer(id, "Sorry, could you repeat the question?").then()
+                .body("ai[0].kind", equalTo("repeat"))
+                .body("ai[0].text", containsString(question))
+                .body("ai[0].question_index", equalTo(2));
+        api.answer(id, Answers.STAR).then()
+                .body("ai[0].kind", equalTo("ask"))
+                .body("ai[0].question_index", equalTo(3));
+    }
+
+    @Test
+    @DisplayName("Setiap kalimat interviewer mencatat penulisnya")
+    void writerIsRecorded() {
+        String id = atFirstCoreQuestion("friendly");
+        JsonPath t = api.transcript(id).jsonPath();
+        assertThat(t.getList("turns.findAll { it.speaker == 'ai' }.writer", String.class))
+                .containsOnly("script-v1");
+        assertThat(t.getString("turns[1].writer")).isNull();
     }
 
     @Test

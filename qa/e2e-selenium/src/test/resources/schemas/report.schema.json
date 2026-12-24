@@ -3,36 +3,502 @@
   "title": "Report",
   "type": "object",
   "additionalProperties": false,
-  "required": ["session_id", "score", "readiness", "signal", "dimensions", "answers", "total_words",
-               "fillers", "avg_words", "wpm", "strengths", "improve", "rubric_version", "evaluator"],
+  "required": [
+    "session_id",
+    "status",
+    "score",
+    "readiness",
+    "signal",
+    "coverage",
+    "dimensions",
+    "strengths",
+    "improve",
+    "answers",
+    "answer_details",
+    "total_words",
+    "avg_words",
+    "fillers",
+    "wpm",
+    "rubric_version",
+    "evaluator",
+    "evaluator_fallback",
+    "fallback_reason"
+  ],
   "properties": {
-    "session_id": { "type": "string" },
-    "score": { "type": "integer", "minimum": 0, "maximum": 100 },
-    "readiness": { "enum": ["low", "growing", "ready", "strong"] },
-    "signal": { "enum": ["strongNo", "no", "yes", "strongYes"] },
+    "session_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "status": {
+      "const": "completed"
+    },
+    "score": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0,
+      "maximum": 100
+    },
+    "readiness": {
+      "enum": [
+        null,
+        "low",
+        "growing",
+        "ready",
+        "strong"
+      ]
+    },
+    "signal": {
+      "enum": [
+        null,
+        "strongNo",
+        "no",
+        "yes",
+        "strongYes"
+      ]
+    },
+    "coverage": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
     "dimensions": {
       "type": "array",
-      "minItems": 1,
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["id", "score", "weight", "evidence"],
+        "required": [
+          "id",
+          "weight",
+          "applied_weight",
+          "score",
+          "na_reason",
+          "evidence",
+          "measurement",
+          "rationale",
+          "next_step"
+        ],
         "properties": {
-          "id": { "type": "string", "pattern": "^[ADTN][0-9]+$" },
-          "score": { "type": "number", "minimum": 1, "maximum": 4, "multipleOf": 0.5 },
-          "weight": { "type": "number", "exclusiveMinimum": 0 },
-          "evidence": { "type": ["string", "null"] }
+          "id": {
+            "type": "string",
+            "pattern": "^[ADTN][0-9]+$"
+          },
+          "weight": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "applied_weight": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "score": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 1,
+            "maximum": 4,
+            "multipleOf": 0.5
+          },
+          "na_reason": {
+            "enum": [
+              null,
+              "not_observed",
+              "no_valid_evidence",
+              "not_assessed",
+              "typed_answer",
+              "no_job_description",
+              "not_measured"
+            ]
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "text",
+                "start",
+                "end",
+                "question_index"
+              ],
+              "properties": {
+                "text": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "start": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "end": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "question_index": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            }
+          },
+          "measurement": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "metric",
+                  "value",
+                  "unit"
+                ],
+                "properties": {
+                  "metric": {
+                    "enum": [
+                      "fillers",
+                      "speaking_pace",
+                      "answer_duration"
+                    ]
+                  },
+                  "value": {
+                    "type": "number"
+                  },
+                  "unit": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                }
+              }
+            ]
+          },
+          "rationale": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "next_step": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "minItems": 1
+    },
+    "strengths": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[ADTN][0-9]+$"
+      },
+      "maxItems": 2
+    },
+    "improve": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[ADTN][0-9]+$"
+      },
+      "maxItems": 2
+    },
+    "answers": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "answer_details": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "question_id",
+          "question_index",
+          "phase",
+          "question",
+          "competency",
+          "text",
+          "parts",
+          "kind",
+          "scores",
+          "star",
+          "improvement",
+          "rewrite"
+        ],
+        "properties": {
+          "question_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "question_index": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "phase": {
+            "enum": [
+              "intro",
+              "warmup",
+              "core",
+              "candidate",
+              "closing"
+            ]
+          },
+          "question": {
+            "type": "string",
+            "minLength": 1
+          },
+          "competency": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1
+          },
+          "parts": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "seq",
+                "start",
+                "end",
+                "follow_up"
+              ],
+              "properties": {
+                "seq": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "start": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "end": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "follow_up": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              }
+            },
+            "minItems": 1
+          },
+          "kind": {
+            "enum": [
+              "genuine",
+              "off_topic",
+              "gibberish",
+              "keyword_list",
+              "manipulation"
+            ]
+          },
+          "scores": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "dimension",
+                "score",
+                "na_reason",
+                "quotes",
+                "measurement",
+                "rationale",
+                "next_step"
+              ],
+              "properties": {
+                "dimension": {
+                  "type": "string",
+                  "pattern": "^[ADTN][0-9]+$"
+                },
+                "score": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "minimum": 1,
+                  "maximum": 4
+                },
+                "na_reason": {
+                  "enum": [
+                    null,
+                    "not_observed",
+                    "no_valid_evidence",
+                    "not_assessed",
+                    "typed_answer",
+                    "no_job_description",
+                    "not_measured"
+                  ]
+                },
+                "quotes": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "text",
+                      "start",
+                      "end"
+                    ],
+                    "properties": {
+                      "text": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "start": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "end": {
+                        "type": "integer",
+                        "minimum": 0
+                      }
+                    }
+                  }
+                },
+                "measurement": {
+                  "oneOf": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "metric",
+                        "value",
+                        "unit"
+                      ],
+                      "properties": {
+                        "metric": {
+                          "enum": [
+                            "fillers",
+                            "speaking_pace",
+                            "answer_duration"
+                          ]
+                        },
+                        "value": {
+                          "type": "number"
+                        },
+                        "unit": {
+                          "type": "string",
+                          "minLength": 1
+                        }
+                      }
+                    }
+                  ]
+                },
+                "rationale": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "next_step": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              }
+            }
+          },
+          "star": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "label",
+                "start",
+                "end"
+              ],
+              "properties": {
+                "label": {
+                  "enum": [
+                    "situation",
+                    "task",
+                    "action",
+                    "result"
+                  ]
+                },
+                "start": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "end": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            }
+          },
+          "improvement": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "rewrite": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
         }
       }
     },
-    "answers": { "type": "integer", "minimum": 0 },
-    "total_words": { "type": "integer", "minimum": 0 },
-    "fillers": { "type": "integer", "minimum": 0 },
-    "avg_words": { "type": "integer", "minimum": 0 },
-    "wpm": { "type": ["integer", "null"] },
-    "strengths": { "type": "array", "items": { "type": "string" }, "maxItems": 2 },
-    "improve": { "type": "array", "items": { "type": "string" }, "maxItems": 2 },
-    "rubric_version": { "type": "string", "minLength": 1 },
-    "evaluator": { "type": "string", "minLength": 1 }
+    "total_words": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "avg_words": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "fillers": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0
+    },
+    "wpm": {
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "rubric_version": {
+      "type": "string",
+      "minLength": 1
+    },
+    "evaluator": {
+      "type": "string",
+      "minLength": 1
+    },
+    "evaluator_fallback": {
+      "type": "boolean"
+    },
+    "fallback_reason": {
+      "type": [
+        "string",
+        "null"
+      ]
+    }
   }
 }

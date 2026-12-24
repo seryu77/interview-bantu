@@ -41,16 +41,18 @@ public final class SessionApi {
         return given(spec).get("/sessions/{id}", id);
     }
 
-    public Response list(int limit) {
-        return given(spec).queryParam("limit", limit).get("/sessions");
-    }
-
     public Response start(String id) {
         return given(spec).post("/sessions/{id}/start", id);
     }
 
     public Response answer(String id, String text) {
         return given(spec).body(Map.of("text", text)).post("/sessions/{id}/answer", id);
+    }
+
+    /** Jawaban dengan kunci idempotensi: kiriman ulang memakai turn_id yang sama. */
+    public Response answerWithId(String id, String text, String turnId) {
+        return given(spec).body(Map.of("text", text, "turn_id", turnId))
+                .post("/sessions/{id}/answer", id);
     }
 
     public Response answerVoice(String id, String text, int durationMs) {
@@ -67,8 +69,32 @@ public final class SessionApi {
         return given(spec).get("/sessions/{id}/transcript", id);
     }
 
+    /** Satu kali baca, apa adanya: 202 berarti masih dinilai. */
     public Response report(String id) {
         return given(spec).get("/sessions/{id}/report", id);
+    }
+
+    /** Tunggu penilaian selesai seperti web: baca ulang selama jawabannya 202. */
+    public Response awaitReport(String id) {
+        long deadline = System.nanoTime() + java.time.Duration.ofSeconds(10).toNanos();
+        while (true) {
+            Response r = report(id);
+            if (r.statusCode() != 202) return r;
+            r.then().body("status", org.hamcrest.Matchers.equalTo("evaluating"));
+            if (System.nanoTime() > deadline) {
+                throw new AssertionError("Laporan masih evaluating setelah 10 detik");
+            }
+            try {
+                Thread.sleep(50);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                throw new IllegalStateException(e);
+            }
+        }
+    }
+
+    public Response evaluate(String id) {
+        return given(spec).post("/sessions/{id}/evaluate", id);
     }
 
     public Response delete(String id) {

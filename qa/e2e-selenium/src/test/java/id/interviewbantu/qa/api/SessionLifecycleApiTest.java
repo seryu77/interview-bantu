@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.notNullValue;
+import static org.hamcrest.Matchers.nullValue;
 
 import io.restassured.response.Response;
 import java.util.List;
@@ -57,10 +58,12 @@ class SessionLifecycleApiTest extends ApiTestBase {
         api.answer(id, Answers.STAR);
         api.end(id).then()
                 .statusCode(200)
-                .body("status", equalTo("completed"))
+                .body("status", equalTo("evaluating"))
                 .body("ended_early", equalTo(true))
                 .body("ended_at", notNullValue());
-        api.report(id).then().statusCode(200).body("answers", equalTo(1));
+        api.awaitReport(id).then().statusCode(200)
+                .body("status", equalTo("completed"))
+                .body("answers", equalTo(1));
     }
 
     @Test
@@ -75,11 +78,14 @@ class SessionLifecycleApiTest extends ApiTestBase {
     }
 
     @Test
-    @DisplayName("Akhiri sesi yang belum dimulai tetap menghasilkan laporan kosong yang sah")
+    @DisplayName("Akhiri sesi yang belum dimulai: laporan sah tanpa skor, bukan skor 0 yang menyesatkan")
     void endWithoutStarting() {
         String id = api.createId("screening", "friendly");
         api.end(id).then().statusCode(200);
-        api.report(id).then().statusCode(200).body("answers", equalTo(0)).body("score", equalTo(0));
+        api.awaitReport(id).then().statusCode(200)
+                .body("answers", equalTo(0))
+                .body("score", nullValue())
+                .body("signal", nullValue());
     }
 
     static Stream<Arguments> endpointsForUnknownId() {
@@ -89,6 +95,7 @@ class SessionLifecycleApiTest extends ApiTestBase {
         Function<String, Response> end = id -> api.end(id);
         Function<String, Response> transcript = id -> api.transcript(id);
         Function<String, Response> report = id -> api.report(id);
+        Function<String, Response> evaluate = id -> api.evaluate(id);
         Function<String, Response> delete = id -> api.delete(id);
         return Stream.of(
                 Arguments.of("GET sesi", get),
@@ -97,6 +104,7 @@ class SessionLifecycleApiTest extends ApiTestBase {
                 Arguments.of("POST end", end),
                 Arguments.of("GET transcript", transcript),
                 Arguments.of("GET report", report),
+                Arguments.of("POST evaluate", evaluate),
                 Arguments.of("DELETE", delete));
     }
 
@@ -125,21 +133,28 @@ class SessionLifecycleApiTest extends ApiTestBase {
     }
 
     @Test
-    @DisplayName("Riwayat: sesi terbaru di atas, dan batas jumlah dihormati")
-    void listNewestFirst() {
-        String a = api.createId("screening", "friendly");
-        String b = api.createId("screening", "friendly");
-        String c = api.createId("screening", "friendly");
-        List<String> ids = api.list(3).then().statusCode(200).extract().jsonPath().getList("id");
-        assertThat(ids).containsExactly(c, b, a);
-        assertThat(api.list(1).jsonPath().getList("id")).containsExactly(c);
+    @DisplayName("Kirim ulang dengan turn_id yang sama: hasil pertama dikembalikan, jawaban tidak dobel")
+    void retryWithSameTurnId() {
+        String id = api.createId("behavioral", "friendly");
+        api.start(id);
+        Response first = api.answerWithId(id, Answers.STAR, "turn-0001");
+        Response again = api.answerWithId(id, Answers.STAR, "turn-0001");
+        first.then().statusCode(200);
+        again.then().statusCode(200);
+        assertThat(again.<List<Object>>path("ai")).isEqualTo(first.<List<Object>>path("ai"));
+        api.get(id).then().body("turn_count", equalTo(3));
+        api.answerWithId(id, "A different answer", "turn-0001").then().statusCode(409);
+        api.answerWithId(id, "Hello", "short").then().statusCode(422);
     }
 
-    @ParameterizedTest(name = "limit={0}")
-    @org.junit.jupiter.params.provider.ValueSource(ints = {0, -1, 101})
-    @DisplayName("Batas riwayat di luar 1 sampai 100 ditolak")
-    void listLimitValidated(int limit) {
-        api.list(limit).then().statusCode(422);
+    @Test
+    @DisplayName("Nilai ulang hanya untuk penilaian yang gagal atau memakai cadangan")
+    void evaluateAgainOnlyWhenNeeded() {
+        String id = api.createId("behavioral", "friendly");
+        api.evaluate(id).then().statusCode(409);
+        api.end(id);
+        api.awaitReport(id).then().statusCode(200);
+        api.evaluate(id).then().statusCode(409).body("detail", containsString("nothing to evaluate"));
     }
 
     @Test
