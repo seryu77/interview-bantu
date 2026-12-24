@@ -3,6 +3,10 @@
 Untuk hackathon (K-36) memakai SQLite bawaan Python: tanpa server, dan ":memory:" untuk tes.
 Skema mengikuti subset docs/06 (interview_sessions, turns, evaluations). Hanya TEKS yang disimpan:
 tidak ada kolom untuk audio atau video (CLAUDE.md, docs/07).
+
+Satu koneksi dipakai bersama semua thread, jadi SEMUA akses (baca maupun tulis) lewat satu kunci.
+Setiap perubahan sesi menaikkan `version`. Penulis menyebut versi yang ia baca, dan commit ditolak
+bila sesi sudah berubah: tidak ada kunci yang perlu ditahan selama menunggu Gemini.
 """
 
 from __future__ import annotations
@@ -11,6 +15,9 @@ import json
 import sqlite3
 import threading
 import time
+from collections.abc import Iterator
+from contextlib import contextmanager
+from dataclasses import dataclass, field
 from typing import Any
 
 SCHEMA = """
@@ -40,113 +47,162 @@ CREATE TABLE IF NOT EXISTS turns (
   PRIMARY KEY (session_id, seq)
 );
 """
+# Kolom yang ditambahkan setelah versi pertama. Database lama dilengkapi saat dibuka.
+ADDED_COLUMNS = {
+    "sessions": {
+        "plan": "TEXT",
+        "version": "INTEGER NOT NULL DEFAULT 0",
+        "eval_attempt": "INTEGER NOT NULL DEFAULT 0",
+        "error": "TEXT",
+    },
+    "turns": {
+        "kind": "TEXT",  # user: answer, repeat_request. ai: ask, probe, repeat, answer_candidate, close
+        "writer": "TEXT",
+        "turn_id": "TEXT",  # kunci idempotensi dari klien
+        "reply_to": "INTEGER",  # seq giliran user yang dibalas
+        "asked": "TEXT",  # giliran user: pertanyaan follow-up yang dijawab
+    },
+}
+JSON_FIELDS = ("config", "flow", "plan", "report")
 
 
 def now_ms() -> int:
     return int(time.time() * 1000)
 
 
+class StaleSession(Exception):
+    """Sesi sudah berubah atau terhapus sejak dibaca."""
+
+
+@dataclass
+class Snapshot:
+    """Sesi dan gilirannya, dibaca dalam satu kunci sehingga selalu cocok."""
+
+    session: dict[str, Any]
+    turns: list[dict[str, Any]] = field(default_factory=list)
+
+
 class Store:
     def __init__(self, path: str = ":memory:"):
-        self.db = sqlite3.connect(path, check_same_thread=False)
-        self.db.row_factory = sqlite3.Row
-        self.db.execute("PRAGMA foreign_keys = ON")
-        self.db.executescript(SCHEMA)
-        self.lock = threading.RLock()
+        self._lock = threading.RLock()
+        self._db = sqlite3.connect(path, check_same_thread=False)
+        self._db.row_factory = sqlite3.Row
+        self._db.execute("PRAGMA foreign_keys = ON")
+        self._migrate()
 
-    # -- sesi ---------------------------------------------------------------
-
-    def create(self, sid: str, config: dict, interviewer_model: str) -> None:
-        with self.lock, self.db:
-            self.db.execute(
-                "INSERT INTO sessions (id, config, status, flow, interviewer_model, created_at)"
-                " VALUES (?, ?, 'created', ?, ?, ?)",
-                (
-                    sid,
-                    json.dumps(config),
-                    json.dumps({"q": 0, "probed": False}),
-                    interviewer_model,
-                    now_ms(),
-                ),
+    def _migrate(self) -> None:
+        with self._transaction() as db:
+            for statement in SCHEMA.split(";"):
+                db.execute(statement)
+            upgraded = False
+            for table, columns in ADDED_COLUMNS.items():
+                have = {r["name"] for r in db.execute(f"PRAGMA table_info({table})")}
+                for name, kind in columns.items():
+                    if name not in have:
+                        db.execute(f"ALTER TABLE {table} ADD COLUMN {name} {kind}")
+                        upgraded = True
+            db.execute(
+                "CREATE UNIQUE INDEX IF NOT EXISTS turns_turn_id ON turns (session_id, turn_id)"
+                " WHERE turn_id IS NOT NULL"
+            )
+            if upgraded:
+                # Laporan format lama tidak bisa dibaca lagi. Transkripnya utuh, jadi bisa dinilai ulang.
+                db.execute(
+                    "UPDATE sessions SET status = 'failed', report = NULL, error = 'outdated_report'"
+                    " WHERE status = 'completed'"
+                )
+            # Proses yang mati di tengah penilaian tidak boleh meninggalkan sesi macet.
+            db.execute(
+                "UPDATE sessions SET status = 'failed', error = 'interrupted', version = version + 1"
+                " WHERE status = 'evaluating'"
             )
 
-    def get(self, sid: str) -> dict[str, Any] | None:
-        row = self.db.execute("SELECT * FROM sessions WHERE id = ?", (sid,)).fetchone()
-        return _session(row) if row else None
+    @contextmanager
+    def _transaction(self) -> Iterator[sqlite3.Connection]:
+        """Satu transaksi: semua tersimpan, atau tidak sama sekali."""
+        with self._lock:
+            if not self._db.in_transaction:
+                self._db.execute("BEGIN")
+            try:
+                yield self._db
+            except BaseException:
+                self._db.rollback()
+                raise
+            self._db.commit()
 
-    def list(self, limit: int = 50) -> list[dict[str, Any]]:
-        rows = self.db.execute(
-            "SELECT * FROM sessions ORDER BY created_at DESC, rowid DESC LIMIT ?", (limit,)
-        ).fetchall()
-        return [_session(r) for r in rows]
+    def close(self) -> None:
+        with self._lock:
+            self._db.close()
 
-    def update(self, sid: str, **fields: Any) -> None:
-        enc = {
-            k: json.dumps(v) if k in ("flow", "report") and v is not None else v
+    def create(self, sid: str, config: dict, plan: dict, interviewer_model: str) -> None:
+        with self._transaction() as db:
+            db.execute(
+                "INSERT INTO sessions (id, config, status, flow, plan, interviewer_model, created_at)"
+                " VALUES (?, ?, 'created', '{}', ?, ?, ?)",
+                (sid, json.dumps(config), json.dumps(plan), interviewer_model, now_ms()),
+            )
+
+    def snapshot(self, sid: str) -> Snapshot | None:
+        with self._lock:
+            row = self._db.execute("SELECT * FROM sessions WHERE id = ?", (sid,)).fetchone()
+            if row is None:
+                return None
+            turns = self._db.execute(
+                "SELECT * FROM turns WHERE session_id = ? ORDER BY seq", (sid,)
+            ).fetchall()
+        return Snapshot(_session(row), [_turn(t) for t in turns])
+
+    def commit(
+        self, sid: str, version: int, turns: list[dict[str, Any]] | None = None, **fields: Any
+    ) -> Snapshot:
+        """Simpan giliran baru dan perubahan sesi sekaligus. StaleSession bila versinya sudah lewat."""
+        encoded = {
+            k: json.dumps(v) if k in JSON_FIELDS and v is not None else v
             for k, v in fields.items()
         }
-        cols = ", ".join(f"{k} = ?" for k in enc)
-        with self.lock, self.db:
-            self.db.execute(f"UPDATE sessions SET {cols} WHERE id = ?", (*enc.values(), sid))
-
-    def delete(self, sid: str) -> bool:
-        with self.lock, self.db:
-            cur = self.db.execute("DELETE FROM sessions WHERE id = ?", (sid,))
-        return cur.rowcount > 0
-
-    # -- giliran ------------------------------------------------------------
-
-    def add_turn(self, sid: str, turn: dict[str, Any]) -> dict[str, Any]:
-        with self.lock, self.db:
-            seq = self.db.execute(
+        sets = "".join(f", {k} = ?" for k in encoded)
+        with self._transaction() as db:
+            cur = db.execute(
+                f"UPDATE sessions SET version = version + 1{sets} WHERE id = ? AND version = ?",
+                (*encoded.values(), sid, version),
+            )
+            if cur.rowcount != 1:
+                raise StaleSession(sid)
+            seq = db.execute(
                 "SELECT COALESCE(MAX(seq), -1) + 1 FROM turns WHERE session_id = ?", (sid,)
             ).fetchone()[0]
-            row = {
-                "seq": seq,
-                "speaker": turn["speaker"],
-                "text": turn["text"],
-                "phase": turn["phase"],
-                "question_index": turn.get("question_index"),
-                "probe": bool(turn.get("probe", False)),
-                "input_mode": turn.get("input_mode"),
-                "duration_ms": turn.get("duration_ms"),
-                "at": now_ms(),
-            }
-            self.db.execute(
-                "INSERT INTO turns (session_id, seq, speaker, text, phase, question_index, probe,"
-                " input_mode, duration_ms, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                (
-                    sid,
-                    row["seq"],
-                    row["speaker"],
-                    row["text"],
-                    row["phase"],
-                    row["question_index"],
-                    int(row["probe"]),
-                    row["input_mode"],
-                    row["duration_ms"],
-                    row["at"],
-                ),
-            )
-        return row
+            reply_to = None
+            for turn in turns or []:
+                row = {"at": now_ms(), "reply_to": reply_to, **turn, "session_id": sid, "seq": seq}
+                db.execute(
+                    f"INSERT INTO turns ({', '.join(row)}) VALUES ({', '.join('?' * len(row))})",
+                    tuple(row.values()),
+                )
+                if turn["speaker"] == "user":
+                    reply_to = seq
+                seq += 1
+            snap = self.snapshot(sid)
+            assert snap is not None
+            return snap
 
-    def turns(self, sid: str) -> list[dict[str, Any]]:
-        rows = self.db.execute(
-            "SELECT * FROM turns WHERE session_id = ? ORDER BY seq", (sid,)
-        ).fetchall()
-        out = []
-        for r in rows:
-            d = dict(r)
-            d.pop("session_id")
-            d["probe"] = bool(d["probe"])
-            out.append(d)
-        return out
+    def delete(self, sid: str) -> bool:
+        with self._transaction() as db:
+            return db.execute("DELETE FROM sessions WHERE id = ?", (sid,)).rowcount > 0
 
 
 def _session(row: sqlite3.Row) -> dict[str, Any]:
     d = dict(row)
-    d["config"] = json.loads(d["config"])
-    d["flow"] = json.loads(d["flow"])
-    d["report"] = json.loads(d["report"]) if d["report"] else None
+    for k in JSON_FIELDS:
+        d[k] = json.loads(d[k]) if d[k] else None
     d["ended_early"] = bool(d["ended_early"])
+    return d
+
+
+def _turn(row: sqlite3.Row) -> dict[str, Any]:
+    d = dict(row)
+    d.pop("session_id")
+    d["probe"] = bool(d["probe"])
+    if d["kind"] is None:  # giliran dari database lama
+        ai = "close" if d["phase"] == "closing" else "probe" if d["probe"] else "ask"
+        d["kind"] = "answer" if d["speaker"] == "user" else ai
     return d

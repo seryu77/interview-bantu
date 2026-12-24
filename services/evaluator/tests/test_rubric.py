@@ -1,5 +1,4 @@
 import pytest
-
 from interviewbantu_evaluator.rubric import load_rubric, session_score
 
 

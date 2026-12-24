@@ -4,13 +4,19 @@ from __future__ import annotations
 
 from typing import Annotated, Literal
 
+from interviewbantu_evaluator.report import Report
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+
+from .plan import Competency, Phase, PlanReason
+from .writer import StepKind
 
 InterviewType = Literal["screening", "behavioral", "technical", "final"]
 AVAILABLE_TYPES = {"screening": 15, "behavioral": 25}  # tipe hackathon (K-36) dan durasi menit
+Status = Literal["created", "live", "evaluating", "completed", "failed"]
 
 Role = Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=100)]
 AnswerText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=4000)]
+TurnId = Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9_-]{8,64}$")]
 
 
 class Strict(BaseModel):
@@ -31,6 +37,7 @@ class AnswerIn(Strict):
     text: AnswerText
     input_mode: Literal["text", "voice"] = "text"
     duration_ms: Annotated[int, Field(ge=0, le=3_600_000)] | None = None
+    turn_id: TurnId | None = None  # id yang sama = kiriman ulang, dijawab dengan hasil pertama
 
 
 class EndIn(Strict):
@@ -43,14 +50,26 @@ class Interviewer(BaseModel):
     model: str
 
 
+class PlanItem(BaseModel):
+    index: int
+    phase: Phase
+    text: str
+    competency_id: str | None
+    dimensions: list[str]
+
+
 class Plan(BaseModel):
     questions: int
     minutes: int
+    source: Literal["job_description", "standard"]
+    reason: PlanReason | None
+    competencies: list[Competency]
+    items: list[PlanItem]
 
 
 class SessionOut(BaseModel):
     id: str
-    status: Literal["created", "live", "completed"]
+    status: Status
     type: str
     role: str
     jd: str
@@ -62,6 +81,7 @@ class SessionOut(BaseModel):
     plan: Plan
     turn_count: int
     ended_early: bool
+    error: str | None
     created_at: int
     started_at: int | None
     ended_at: int | None
@@ -70,10 +90,13 @@ class SessionOut(BaseModel):
 class TurnOut(BaseModel):
     seq: int
     speaker: Literal["ai", "user"]
+    kind: StepKind | Literal["answer", "repeat_request"]
     text: str
-    phase: str
+    phase: Phase
     question_index: int | None
     probe: bool
+    writer: str | None
+    turn_id: str | None
     input_mode: str | None
     duration_ms: int | None
     at: int
@@ -92,25 +115,15 @@ class Transcript(BaseModel):
     turns: list[TurnOut]
 
 
-class DimensionOut(BaseModel):
-    id: str
-    score: float
-    weight: float
-    evidence: str | None
-
-
-class ReportOut(BaseModel):
+class ReportOut(Report):
     session_id: str
-    score: int
-    readiness: Literal["low", "growing", "ready", "strong"]
-    signal: Literal["strongNo", "no", "yes", "strongYes"]
-    dimensions: list[DimensionOut]
-    answers: int
-    total_words: int
-    fillers: int
-    avg_words: int
-    wpm: int | None
-    strengths: list[str]
-    improve: list[str]
-    rubric_version: str
-    evaluator: str
+    status: Literal["completed"] = "completed"
+
+
+class ReportPending(BaseModel):
+    """Laporan belum ada: sedang dinilai (202), atau gagal dan bisa diulang (200)."""
+
+    session_id: str
+    status: Literal["evaluating", "failed"]
+    error: str | None
+    retryable: bool

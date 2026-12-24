@@ -5,6 +5,8 @@ description = "Evaluator dan report writer InterviewBantu"
 requires-python = ">=3.12"
 dependencies = [
   "pyyaml>=6",
+  "pydantic>=2.7",
+  "google-genai>=1.0",
 ]
 
 [build-system]

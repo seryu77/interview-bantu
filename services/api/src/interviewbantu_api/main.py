@@ -1,41 +1,66 @@
 """API InterviewBantu (FastAPI), versi hackathon (K-36): tanpa auth, interview lewat REST berbasis teks.
 
 Alur satu sesi:
-    POST /sessions            buat sesi (status created)
-    POST /sessions/{id}/start sapaan pembuka Gembul (status live)
-    POST /sessions/{id}/answer jawaban user, balasan AI (berulang sampai done = true)
-    POST /sessions/{id}/end   akhiri lebih awal (opsional)
-    GET  /sessions/{id}/report laporan skor (status completed)
+    POST /sessions                buat sesi dan interview plan (created)
+    POST /sessions/{id}/start     sapaan pembuka Gembul (live)
+    POST /sessions/{id}/answer    jawaban user, balasan AI (berulang sampai done = true)
+    POST /sessions/{id}/end       akhiri lebih awal (opsional)
+    GET  /sessions/{id}/report    202 selama evaluating, lalu laporan (completed) atau failed
+    POST /sessions/{id}/evaluate  nilai ulang bila gagal atau memakai aturan cadangan
 
-Loop suara (WebSocket: Deepgram, lalu endpoint ini, lalu ElevenLabs) dibangun di atas alur yang sama.
+File ini hanya menerjemahkan HTTP. Aturan interview ada di engine.py.
+Tidak ada endpoint daftar sesi: tanpa auth, itu akan membuka sesi milik semua orang.
 """
 
 from __future__ import annotations
 
-import threading
-import uuid
-from collections import defaultdict
+import logging
+from functools import partial
 from pathlib import Path
 
-from fastapi import APIRouter, FastAPI, HTTPException, Query, Response
+from fastapi import APIRouter, FastAPI, HTTPException, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
-from interviewbantu_evaluator.heuristic import Answer, evaluate
+from fastapi.responses import JSONResponse
+from interviewbantu_evaluator.contract import EvaluationRequest
+from interviewbantu_evaluator.gemini_backend import GeminiEvaluator
+from interviewbantu_evaluator.gemini_client import GeminiClient
+from interviewbantu_evaluator.heuristic import HeuristicEvaluator
+from interviewbantu_evaluator.report import Report
+from interviewbantu_evaluator.runner import evaluate_interview
 
-from . import interviewer as iv
-from .config import settings
+from .config import Settings, settings
+from .engine import (
+    Evaluate,
+    ExchangeResult,
+    InterviewEngine,
+    SessionConflict,
+    SessionNotFound,
+    plan_of,
+)
+from .plan import INTERVIEWER_NAME, GeminiPlanner, Planner, StandardPlanner
 from .schemas import (
     AVAILABLE_TYPES,
     AnswerIn,
-    DimensionOut,
     EndIn,
     Exchange,
+    PlanItem,
     ReportOut,
+    ReportPending,
     SessionCreate,
     SessionOut,
     Transcript,
     TurnOut,
 )
-from .store import Store, now_ms
+from .store import Snapshot, Store
+from .writer import GeminiWriter, ScriptWriter, Writer
+
+log = logging.getLogger(__name__)
+
+# Suara TTS mengikuti K-34. Tampilan interviewer selalu Gembul (K-38).
+VOICES = {
+    "screening": "hpp4J3VqNfWAUOO0d1Us",
+    "behavioral": "hpp4J3VqNfWAUOO0d1Us",
+}
 
 
 def _open_store(path: str) -> Store:
@@ -44,201 +69,145 @@ def _open_store(path: str) -> Store:
     return Store(path)
 
 
-def create_app(store: Store | None = None, writer: iv.Writer | None = None) -> FastAPI:
-    store = store or _open_store(settings.ib_db_path)
-    writer = writer or iv.make_writer(settings.ib_interviewer)
-    # Satu kunci per sesi: dua kiriman jawaban yang bersamaan tidak boleh memajukan alur dua kali.
-    locks: defaultdict[str, threading.Lock] = defaultdict(threading.Lock)
+def rules_only(interview_type: str, requests: list[EvaluationRequest]) -> Report:
+    return evaluate_interview(interview_type, requests, HeuristicEvaluator())
 
-    app = FastAPI(title="InterviewBantu API", version="0.1.0")
+
+def build_engine(cfg: Settings) -> InterviewEngine:
+    def client(model: str) -> GeminiClient:
+        return GeminiClient(cfg.gemini_api_key.get_secret_value(), model)
+
+    writer: Writer = ScriptWriter()
+    planner: Planner = StandardPlanner()
+    evaluate: Evaluate = rules_only
+    if cfg.use_gemini_writer:
+        writer = GeminiWriter(client(cfg.gemini_model), cfg.ib_writer_timeout_s)
+    if cfg.use_gemini_planner:
+        planner = GeminiPlanner(client(cfg.gemini_model), cfg.ib_planner_timeout_s)
+    if cfg.use_gemini_evaluator:
+        evaluate = partial(
+            evaluate_interview,
+            backend=GeminiEvaluator(client(cfg.gemini_evaluator_model or cfg.gemini_model)),
+            fallback=HeuristicEvaluator(),
+            budget_s=cfg.ib_evaluation_budget_s,
+            call_timeout_s=cfg.ib_evaluator_timeout_s,
+        )
+    return InterviewEngine(_open_store(cfg.db_path), writer, evaluate, planner)
+
+
+def session_out(snap: Snapshot) -> SessionOut:
+    s, c = snap.session, snap.session["config"]
+    plan = plan_of(s)
+    return SessionOut(
+        **{k: s[k] for k in ("id", "status", "ended_early", "error", "created_at", "started_at", "ended_at")},
+        **{k: c[k] for k in ("type", "role", "jd", "level", "persona", "language", "camera")},
+        interviewer={
+            "name": INTERVIEWER_NAME,
+            "voice_id": VOICES[c["type"]],
+            "model": s["interviewer_model"],
+        },
+        plan={
+            "questions": len(plan.questions),
+            "minutes": AVAILABLE_TYPES[c["type"]],
+            "source": plan.source,
+            "reason": plan.reason,
+            "competencies": plan.competencies,
+            "items": [
+                PlanItem(
+                    index=i,
+                    phase=q.phase,
+                    text=q.repeat_text or q.text,
+                    competency_id=q.competency,
+                    dimensions=q.targets,
+                )
+                for i, q in enumerate(plan.questions)
+            ],
+        },
+        turn_count=len(snap.turns),
+    )  # fmt: skip
+
+
+def exchange_out(r: ExchangeResult) -> Exchange:
+    return Exchange(session=session_out(r.snapshot), ai=[TurnOut(**t) for t in r.ai], done=r.done)
+
+
+def create_app(engine: InterviewEngine | None = None) -> FastAPI:
+    engine = engine or build_engine(settings)
+
+    app = FastAPI(title="InterviewBantu API", version="0.2.0")
+    app.state.engine = engine
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origins,
         allow_methods=["*"],
         allow_headers=["*"],
     )
+
+    @app.exception_handler(SessionNotFound)
+    def not_found(_: Request, __: SessionNotFound) -> JSONResponse:
+        return JSONResponse({"detail": "Session not found"}, 404)
+
+    @app.exception_handler(SessionConflict)
+    def conflict(_: Request, e: SessionConflict) -> JSONResponse:
+        return JSONResponse({"detail": str(e)}, 409)
+
     v1 = APIRouter(prefix="/api/v1")
-
-    # -- helper ---------------------------------------------------------------
-
-    def load(sid: str) -> dict:
-        s = store.get(sid)
-        if s is None:
-            raise HTTPException(404, detail="Session not found")
-        return s
-
-    def config_of(s: dict) -> iv.Config:
-        c = s["config"]
-        return iv.Config(
-            type=c["type"], role=c["role"], persona=c["persona"], jd=c["jd"], level=c["level"]
-        )
-
-    def out(s: dict) -> SessionOut:
-        c = s["config"]
-        return SessionOut(
-            id=s["id"],
-            status=s["status"],
-            type=c["type"],
-            role=c["role"],
-            jd=c["jd"],
-            level=c["level"],
-            persona=c["persona"],
-            language=c["language"],
-            camera=c["camera"],
-            interviewer={
-                "name": iv.INTERVIEWER_NAME,
-                "voice_id": iv.VOICES[c["type"]],
-                "model": s["interviewer_model"],
-            },
-            plan={
-                "questions": len(iv.build_plan(config_of(s))),
-                "minutes": AVAILABLE_TYPES[c["type"]],
-            },
-            turn_count=len(store.turns(s["id"])),
-            ended_early=s["ended_early"],
-            created_at=s["created_at"],
-            started_at=s["started_at"],
-            ended_at=s["ended_at"],
-        )
-
-    def say(s: dict, step: iv.Step) -> dict:
-        history = store.turns(s["id"])
-        text = writer.write(config_of(s), step, history)
-        return store.add_turn(
-            s["id"],
-            {
-                "speaker": "ai",
-                "text": text,
-                "phase": step.phase,
-                "question_index": step.question_index,
-                "probe": step.probe,
-            },
-        )
-
-    def finish(sid: str, early: bool) -> None:
-        s = load(sid)
-        answers = [
-            Answer(
-                text=t["text"], input_mode=t["input_mode"] or "text", duration_ms=t["duration_ms"]
-            )
-            for t in store.turns(sid)
-            if t["speaker"] == "user"
-        ]
-        r = evaluate(s["config"]["type"], s["config"]["role"], answers)
-        report = {
-            "score": r.score,
-            "readiness": r.readiness,
-            "signal": r.signal,
-            "dimensions": [
-                {"id": d.id, "score": d.score, "weight": d.weight, "evidence": d.evidence}
-                for d in r.dims
-            ],
-            "answers": r.answers,
-            "total_words": r.total_words,
-            "fillers": r.fillers,
-            "avg_words": r.avg_words,
-            "wpm": r.wpm,
-            "strengths": r.strengths,
-            "improve": r.improve,
-            "rubric_version": r.rubric_version,
-            "evaluator": r.evaluator,
-        }
-        store.update(
-            sid, status="completed", ended_at=now_ms(), ended_early=int(early), report=report
-        )
-
-    # -- endpoint -------------------------------------------------------------
 
     @v1.get("/health")
     def health() -> dict[str, str]:
         return {"status": "ok"}
 
-    @v1.post("/sessions", status_code=201, response_model=SessionOut)
+    @v1.post("/sessions", status_code=201)
     def create_session(body: SessionCreate, response: Response) -> SessionOut:
         if body.type not in AVAILABLE_TYPES:
             raise HTTPException(422, detail=f"Interview type '{body.type}' is not available yet")
-        sid = str(uuid.uuid4())
-        store.create(sid, body.model_dump(), writer.name)
-        response.headers["Location"] = f"/api/v1/sessions/{sid}"
-        return out(load(sid))
+        out = session_out(engine.create(body.model_dump()))
+        response.headers["Location"] = f"/api/v1/sessions/{out.id}"
+        return out
 
-    @v1.get("/sessions", response_model=list[SessionOut])
-    def list_sessions(limit: int = Query(20, ge=1, le=100)) -> list[SessionOut]:
-        return [out(s) for s in store.list(limit)]
-
-    @v1.get("/sessions/{sid}", response_model=SessionOut)
+    @v1.get("/sessions/{sid}")
     def get_session(sid: str) -> SessionOut:
-        return out(load(sid))
+        return session_out(engine.get(sid))
 
     @v1.delete("/sessions/{sid}", status_code=204)
     def delete_session(sid: str) -> Response:
-        with locks[sid]:
-            if not store.delete(sid):
-                raise HTTPException(404, detail="Session not found")
-        locks.pop(sid, None)
+        engine.delete(sid)
         return Response(status_code=204)
 
-    @v1.post("/sessions/{sid}/start", response_model=Exchange)
+    @v1.post("/sessions/{sid}/start")
     def start(sid: str) -> Exchange:
-        with locks[sid]:
-            s = load(sid)
-            if s["status"] != "created":
-                raise HTTPException(409, detail=f"Session is already {s['status']}")
-            plan = iv.build_plan(config_of(s))
-            turn = say(s, iv.opening_step(plan))
-            store.update(sid, status="live", started_at=now_ms())
-            return Exchange(session=out(load(sid)), ai=[TurnOut(**turn)], done=False)
+        return exchange_out(engine.start(sid))
 
-    @v1.post("/sessions/{sid}/answer", response_model=Exchange)
+    @v1.post("/sessions/{sid}/answer")
     def answer(sid: str, body: AnswerIn) -> Exchange:
-        with locks[sid]:
-            s = load(sid)
-            if s["status"] != "live":
-                raise HTTPException(409, detail=f"Session is {s['status']}, not live")
-            c = config_of(s)
-            plan = iv.build_plan(c)
-            st = iv.FlowState(**s["flow"])
-            store.add_turn(
-                sid,
-                {
-                    "speaker": "user",
-                    "text": body.text,
-                    "phase": plan[st.q].phase,
-                    "question_index": st.q,
-                    "input_mode": body.input_mode,
-                    "duration_ms": body.duration_ms,
-                },
-            )
-            steps = iv.next_steps(c, plan, st, body.text)
-            ai = [say(s, step) for step in steps]
-            store.update(sid, flow={"q": st.q, "probed": st.probed})
-            done = steps[-1].kind == "close"
-            if done:
-                finish(sid, early=False)
-            return Exchange(session=out(load(sid)), ai=[TurnOut(**t) for t in ai], done=done)
+        return exchange_out(engine.answer(sid, **body.model_dump()))
 
-    @v1.post("/sessions/{sid}/end", response_model=SessionOut)
+    @v1.post("/sessions/{sid}/end")
     def end(sid: str, body: EndIn | None = None) -> SessionOut:
-        with locks[sid]:
-            s = load(sid)
-            if s["status"] == "completed":
-                raise HTTPException(409, detail="Session is already completed")
-            finish(sid, early=True)
-            return out(load(sid))
+        return session_out(engine.end(sid))
 
-    @v1.get("/sessions/{sid}/transcript", response_model=Transcript)
+    @v1.post("/sessions/{sid}/evaluate", status_code=202)
+    def evaluate(sid: str) -> SessionOut:
+        return session_out(engine.retry_evaluation(sid))
+
+    @v1.get("/sessions/{sid}/transcript")
     def transcript(sid: str) -> Transcript:
-        load(sid)
-        return Transcript(session_id=sid, turns=[TurnOut(**t) for t in store.turns(sid)])
+        snap = engine.get(sid)
+        return Transcript(session_id=sid, turns=[TurnOut(**t) for t in snap.turns])
 
-    @v1.get("/sessions/{sid}/report", response_model=ReportOut)
-    def report(sid: str) -> ReportOut:
-        s = load(sid)
-        if s["status"] != "completed" or not s["report"]:
+    @v1.get("/sessions/{sid}/report", responses={202: {"model": ReportPending}})
+    def report(sid: str, response: Response) -> ReportOut | ReportPending:
+        s = engine.get(sid).session
+        if s["status"] == "completed":
+            return ReportOut(session_id=sid, **s["report"])
+        if s["status"] not in ("evaluating", "failed"):
             raise HTTPException(409, detail="Report is not ready, the session has not ended")
-        r = s["report"]
-        return ReportOut(
-            session_id=sid, **{**r, "dimensions": [DimensionOut(**d) for d in r["dimensions"]]}
+        waiting = s["status"] == "evaluating"
+        if waiting:
+            response.status_code = 202
+            response.headers["Retry-After"] = "1"
+        return ReportPending(
+            session_id=sid, status=s["status"], error=s["error"], retryable=not waiting
         )
 
     app.include_router(v1)

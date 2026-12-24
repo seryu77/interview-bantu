@@ -17,6 +17,114 @@ dimensions:
   A8: Self-awareness dan growth
   A9: Kolaborasi dan kepemimpinan
   A10: Pertanyaan balik ke interviewer
+  T1: Pemahaman masalah dan klarifikasi
+  T2: Kebenaran dan kedalaman teknis
+  T3: Komunikasi teknis
+  T4: Verifikasi dan edge case
+  D1: Kejelasan dan keringkasan
+  D2: Kelancaran
+  D3: Kecepatan bicara
+  D4: Manajemen durasi jawaban
+  D5: Kepercayaan diri (dari bahasa)
+  N1: Kontak mata (proxy)
+  N2: Postur dan stabilitas
+  N3: Ekspresi
+
+# Anchor perilaku per skor, disalin persis dari docs/04 bagian 3 (dicek oleh validate.py).
+# T1-T4 dan D5 baru punya anchor 1 dan 4 di docs. D2 dan D3 dihitung dari metrik, lihat `delivery`.
+anchors:
+  A1:
+    1: "Tidak menjawab pertanyaan atau melenceng jauh."
+    2: "Menyentuh topik tapi berputar-putar, inti jawaban baru muncul setelah dipancing."
+    3: "Langsung menjawab inti pertanyaan."
+    4: "Menjawab inti, lalu mengaitkan ke kebutuhan role atau perusahaan tanpa diminta."
+  A2:
+    1: "Tidak ada alur. Situasi, aksi, hasil tercampur atau hilang."
+    2: "Ada situasi dan aksi, tapi hasil tidak disebut atau sangat umum (\"hasilnya bagus\")."
+    3: "Situation, Task, Action, Result lengkap dan runtut."
+    4: "STAR lengkap ditambah refleksi (apa yang dipelajari / akan dilakukan berbeda)."
+  A3:
+    1: "Klaim tanpa contoh (\"saya orangnya teliti\")."
+    2: "Ada contoh tapi umum, peran pribadi kabur (\"kami mengerjakan...\")."
+    3: "Contoh spesifik, peran pribadi jelas (\"saya yang...\")."
+    4: "Contoh spesifik dengan dampak terukur (angka, waktu, persentase, skala)."
+  A4:
+    1: "Konsep dasar role salah atau tidak dikenal."
+    2: "Paham istilah, tapi tidak bisa menjelaskan kapan/mengapa dipakai."
+    3: "Menjelaskan konsep dengan benar dan memberi contoh penerapan."
+    4: "Membandingkan alternatif, menyebut trade-off, dan batasan."
+  A5:
+    1: "Langsung menjawab tanpa memahami masalah, atau menyerah."
+    2: "Ada pendekatan tapi lompat-lompat, asumsi tidak disebut."
+    3: "Klarifikasi masalah, memecah jadi langkah, menyebut asumsi."
+    4: "Langkah 3 ditambah mengevaluasi beberapa opsi dan memilih dengan alasan."
+  A6:
+    1: "Tidak bisa mengaitkan pengalaman dengan requirement JD."
+    2: "Mengaitkan sebagian kecil requirement."
+    3: "Mengaitkan pengalaman dengan sebagian besar requirement utama."
+    4: "Mengaitkan dengan requirement utama dan menunjukkan nilai tambah di luar JD."
+  A7:
+    1: "Tidak tahu kenapa melamar, atau alasan hanya gaji/\"butuh kerja\"."
+    2: "Alasan generik yang bisa dipakai untuk perusahaan mana pun."
+    3: "Alasan spesifik terkait role/produk/industri."
+    4: "Alasan spesifik + kaitan jelas dengan rencana karier."
+  A8:
+    1: "Menyalahkan orang lain, atau tidak bisa menyebut kelemahan."
+    2: "Kelemahan klise (\"saya perfeksionis\") tanpa langkah perbaikan."
+    3: "Kelemahan nyata + langkah perbaikan yang sudah dilakukan."
+    4: "Kelemahan nyata + perbaikan + bukti hasilnya."
+  A9:
+    1: "Konflik diceritakan dengan menyalahkan, tidak ada inisiatif."
+    2: "Bekerja dalam tim tapi pasif, inisiatif hanya jika diminta."
+    3: "Contoh inisiatif atau menyelesaikan konflik dengan cara konstruktif."
+    4: "Memengaruhi orang lain tanpa otoritas formal, dengan hasil terukur."
+  A10:
+    1: "\"Tidak ada pertanyaan\"."
+    2: "Pertanyaan yang jawabannya ada di JD/website (gaji/cuti di sesi pertama juga dianggap 2)."
+    3: "Pertanyaan tentang tim, ekspektasi, atau tantangan role."
+    4: "Pertanyaan yang menunjukkan riset dan pemikiran strategis."
+  T1:
+    1: "langsung menjawab tanpa klarifikasi"
+    4: "menanyakan batasan, skala, dan edge case sebelum menjawab"
+  T2:
+    1: "salah konsep"
+    4: "benar, mendalam, menyebut trade-off"
+  T3:
+    1: "penuh jargon tanpa penjelasan"
+    4: "menyederhanakan dan mengecek pemahaman lawan bicara"
+  T4:
+    1: "tidak pernah memeriksa jawaban sendiri"
+    4: "proaktif menguji jawaban dengan kasus ekstrem dan menyebut risiko"
+  D1:
+    1: "Sulit diikuti, kalimat tidak selesai."
+    2: "Bisa diikuti tapi bertele-tele."
+    3: "Jelas dan to the point."
+    4: "Jelas, ringkas, dan memakai ringkasan di awal (\"ada dua alasan...\")."
+  D4:
+    1: "hampir selalu kurang dari 15 detik atau lebih dari 4 menit"
+    4: "hampir selalu di rentang target"
+  D5:
+    1: "Banyak penyangkalan diri (\"mungkin saya salah ya, tapi...\"), jawaban menggantung."
+    4: "Tegas tanpa arogan, mengakui ketidaktahuan dengan jujur dan tetap menawarkan pendekatan."
+
+# Delivery yang dihitung dari ucapan (docs/04 D2-D4). Semua N/A untuk jawaban yang diketik.
+# Angka D2, rentang nyaman D3, target D4, dan batas skor 1 D4 berasal dari docs/04.
+# Yang bertanda PROVISIONAL belum ada di docs dan harus divalidasi HR.
+delivery:
+  fillers_per_min: { score4_below: 2, score3_max: 4, score2_max: 8 }
+  wpm:
+    comfortable: [110, 160]
+    score3_margin: 20 # PROVISIONAL: sampai 20 WPM di luar rentang nyaman
+    score2_margin: 40 # PROVISIONAL: sampai 40 WPM di luar rentang nyaman, selebihnya 1
+  answer_seconds:
+    target: { screening: [30, 90], behavioral: [60, 120] }
+    score1_below: 15
+    score1_above: 240
+    score3_tolerance: 0.5 # PROVISIONAL: 50% di bawah atau di atas target, selebihnya 2
+
+# Simulated hiring signal (docs/04 bagian 5 no. 5)
+signal:
+  main_weight: 10 # dimensi utama yang bernilai 1 membatasi sinyal maksimal "no"
 
 # Kelompok yang bobotnya dibagi rata ke anggotanya saat penghitungan
 groups:
