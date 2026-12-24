@@ -17,6 +17,10 @@ graphify-out/
 *.mp3
 *.webm
 *.mp4
+# Kecuali film pembuka landing: render 3D, bukan rekaman user
+!apps/web/public/hero/*.mp4
+# Hasil render mentah, bisa dibuat ulang dengan design/hero-3d/render.sh
+design/hero-3d/out/
 ml/data/raw/
 ml/data/private/
 # Database SQLite lokal API (hackathon)
