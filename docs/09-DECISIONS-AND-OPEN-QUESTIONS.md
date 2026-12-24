@@ -43,7 +43,7 @@ Dokumen ini mencatat apa yang sudah diputuskan oleh pemilik produk, dan apa yang
 | K-26 | Mitra HR | Mulai dengan 1-2 HR, ditambah nanti | D-06 |
 | K-27 | Payment gateway | Midtrans | D-07 |
 | K-28 | Usia minimum | 18 tahun ke atas | D-08 |
-| K-29 | Gaya visual | Muda dan playful (warna cerah, ramah untuk fresh graduate) | D-09 |
+| K-29 | Gaya visual | Muda dan playful (warna cerah, ramah untuk fresh graduate). **Digantikan K-40** | D-09 |
 | K-30 | Identitas perusahaan di sesi | Netral: interviewer menyebut "perusahaan yang Anda lamar", tidak mengarang fakta perusahaan nyata | D-10 |
 | K-31 | Subtitle live | Default mati, user bisa menyalakan | D-11 |
 
@@ -59,6 +59,8 @@ Dokumen ini mencatat apa yang sudah diputuskan oleh pemilik produk, dan apa yang
 | K-37 | Tampilan web dan QA (2026-12-21) | Fase 1: web dengan avatar interviewer animasi (SVG, gerak mulut mengikuti ucapan, GSAP dan Motion), tata letak seperti interview online. Fase 2: tes end-to-end Selenium + JUnit (Java) di `qa/e2e-selenium`, termasuk penjelajah "pengguna awam" yang mengklik semua tombol. Proyek QA juga dipakai sebagai portofolio magang |
 | K-38 | Maskot (2026-12-21) | Gembul: kucing oren putih gendut bergaya figur koleksi, ekspresi netral untuk cowok dan cewek. Peran: interviewer berjas di ruang interview (persona Ramah: jas navy, Tegas: jas abu arang dan kacamata) sekaligus teman latihan di halaman lain. Avatar manusia Bella dan Brian tidak dipakai lagi di UI. Suara TTS tetap mengikuti K-34 sampai ada pilihan suara baru untuk Gembul. Hero landing memakai Gembul, bukan tampilan video call. Lembar karakter di `design/mascot/gembul/` (6 ekspresi, 4 pose, 6 pose interviewer berjas, 3 ikon). Render 3D asli menyusul, lembar ini jadi acuan |
 | K-39 | Tes API (2026-12-22) | Tes API backend memakai REST Assured (Java) di proyek QA yang sama dengan Selenium (`qa/`), dijalankan lewat Maven. Pytest tetap dipakai untuk unit dan integrasi di dalam service Python. Tes API ditulis bersamaan dengan endpoint Fase 3 dan 4 (sesi, WebSocket suara, evaluator, laporan). |
+| K-40 | Arah desain baru (2026-12-22) | Profesional dan elegan, menggantikan K-29. Hero landing adalah ruang interview 3D dari sudut pandang kandidat: pintu tersorot lampu selama aset dimuat, pintu terbuka, kamera masuk dan duduk, lalu kursi HR berputar dan Gembul terlihat. Film dirender lebih dulu (Blender Cycles, sumber di `design/hero-3d`), jadi pengunjung hanya memutar video. Pembuka diputar sekali per tab, bisa dilewati, dan tidak diputar untuk pengguna reduced motion atau penghemat data. Gembul hanya berperan sebagai interviewer AI: di kursi HR pada hero, di wizard, dan di ruang interview. Perannya sebagai teman latihan di halaman lain (K-38) dihapus, dan avatar SVG (K-37) diganti render 3D |
+| K-41 | Alur interview dan penilaian (2026-12-22) | API menjadi satu-satunya sumber. Salinan naskah dan penilaian di web akan dihapus saat web disambungkan. Evaluator memakai Gemini, dengan penilai berbasis aturan sebagai cadangan. Fitur yang dipilih: laporan berbukti, rencana dari lowongan, dan pewarnaan STAR |
 
 ## 2. Rekomendasi yang Masih Perlu Dikonfirmasi
 

@@ -122,7 +122,7 @@ Karena gratis hanya 1 sesi, laporan sesi trial harus kuat menunjukkan nilai prod
 
 ## 6.5 Arah Visual
 
-Gaya muda dan playful (K-29): warna cerah, ilustrasi ramah, bahasa santai tapi tetap sopan, cocok untuk fresh graduate. Ruang interview tetap lebih tenang dan minim distraksi agar simulasi terasa serius. Detail design system dibahas di fase desain UI.
+Gaya profesional dan elegan (K-40): ruang interview bernuansa kayu, kulit, dan hijau tua, dengan bahasa santai tapi tetap sopan. Gembul hanya tampil sebagai interviewer AI. Detail design system dibahas di fase desain UI.
 
 ---
 
