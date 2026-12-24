@@ -14,7 +14,7 @@ import logging
 import threading
 import uuid
 from collections.abc import Callable, Iterator
-from concurrent.futures import Executor, ThreadPoolExecutor
+from concurrent.futures import Executor, Future, ThreadPoolExecutor
 from contextlib import contextmanager
 from dataclasses import dataclass
 from typing import Any
@@ -120,6 +120,15 @@ def evaluation_requests(snap: Snapshot) -> list[EvaluationRequest]:
             )
         )
     return out
+
+
+class InlineExecutor(Executor):
+    """Menjalankan tugas saat itu juga, di thread pemanggil."""
+
+    def submit(self, fn, /, *args, **kwargs) -> Future:
+        done: Future = Future()
+        done.set_result(fn(*args, **kwargs))
+        return done
 
 
 class InterviewEngine:

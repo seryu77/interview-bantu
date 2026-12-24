@@ -32,6 +32,7 @@ from .config import Settings, settings
 from .engine import (
     Evaluate,
     ExchangeResult,
+    InlineExecutor,
     InterviewEngine,
     SessionConflict,
     SessionNotFound,
@@ -92,7 +93,8 @@ def build_engine(cfg: Settings) -> InterviewEngine:
             budget_s=cfg.ib_evaluation_budget_s,
             call_timeout_s=cfg.ib_evaluator_timeout_s,
         )
-    return InterviewEngine(_open_store(cfg.db_path), writer, evaluate, planner)
+    executor = InlineExecutor() if cfg.ib_evaluate_inline else None
+    return InterviewEngine(_open_store(cfg.db_path), writer, evaluate, planner, executor)
 
 
 def session_out(snap: Snapshot) -> SessionOut:

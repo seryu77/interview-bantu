@@ -40,6 +40,8 @@ class Settings(BaseSettings):
     ib_planner_timeout_s: float = 15.0
     ib_evaluator_timeout_s: float = 30.0
     ib_evaluation_budget_s: float = 90.0
+    # Nilai di dalam permintaan, bukan di thread latar. Untuk serverless (services/api/app.py).
+    ib_evaluate_inline: bool = False
 
     @field_validator("gemini_model")
     @classmethod

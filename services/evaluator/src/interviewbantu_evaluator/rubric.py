@@ -11,7 +11,13 @@ from pathlib import Path
 
 import yaml
 
-RUBRIC_PATH = Path(__file__).resolve().parents[4] / "packages" / "rubric" / "rubric.v1.yaml"
+# Sumbernya selalu packages/rubric. Saat paket di-build, file itu disalin ke dalam paket (pyproject.toml).
+_PACKAGED = Path(__file__).with_name("rubric.v1.yaml")
+RUBRIC_PATH = (
+    _PACKAGED
+    if _PACKAGED.exists()
+    else Path(__file__).resolve().parents[4] / "packages" / "rubric" / "rubric.v1.yaml"
+)
 
 # Urutan sama dengan daftar `readiness` di YAML (rendah ke tinggi).
 READINESS = ("low", "growing", "ready", "strong")

@@ -6,6 +6,7 @@ import pytest
 from interviewbantu_api.config import REPO_ROOT, Settings
 from interviewbantu_api.flow import has_no_question, wants_repeat
 from interviewbantu_api.guard import safe_acknowledgement, safe_question
+from interviewbantu_api.main import build_engine
 from interviewbantu_api.plan import Config, GeminiPlanner, StandardPlanner, plan_from_picks
 from interviewbantu_api.writer import GeminiWriter, Step
 from interviewbantu_evaluator.gemini_client import GeminiError
@@ -254,3 +255,14 @@ def test_script_mode_never_uses_gemini(clean_env):
 def test_env_file_is_found_from_any_folder():
     assert (REPO_ROOT / "pnpm-workspace.yaml").exists()
     assert REPO_ROOT / ".env" in Settings.model_config["env_file"]
+
+
+def test_inline_evaluation_is_finished_when_end_returns(monkeypatch):
+    """Di serverless tidak ada thread latar yang bisa diandalkan setelah respons terkirim."""
+    monkeypatch.setenv("IB_DB_PATH", ":memory:")
+    monkeypatch.setenv("IB_EVALUATE_INLINE", "true")
+    engine = build_engine(Settings(_env_file=None))
+    sid = engine.create({"jd": "", "level": "junior", "type": "screening", "role": "QA", "persona": "firm"}).session["id"]
+    engine.start(sid)
+    engine.end(sid)
+    assert engine.get(sid).session["status"] == "completed"

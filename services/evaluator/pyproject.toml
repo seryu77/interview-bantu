@@ -15,3 +15,11 @@ build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/interviewbantu_evaluator"]
+
+# Rubrik ikut masuk paket, karena di server hasil build folder packages/ tidak ada di posisi yang sama.
+[tool.hatch.build.targets.wheel.force-include]
+"../../packages/rubric/rubric.v1.yaml" = "interviewbantu_evaluator/rubric.v1.yaml"
+
+# Tanpa ini uv bisa memasang paket lama dari cache walau isi src/ sudah berubah (terlihat di build Vercel).
+[tool.uv]
+cache-keys = [{ file = "pyproject.toml" }, { file = "src/**/*.py" }, { file = "../../packages/rubric/rubric.v1.yaml" }]
