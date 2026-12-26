@@ -36,8 +36,18 @@ class Settings(BaseSettings):
     # Model per peran belum diputuskan (D-14). Kosong berarti sama dengan gemini_model.
     gemini_evaluator_model: str = ""
 
+    # "browser": suara dan pengenalan suara bawaan browser. "cloud": Deepgram dan ElevenLabs (K-44).
+    ib_voice: Literal["browser", "cloud"] = "browser"
+    deepgram_api_key: SecretStr = SecretStr("")  # izinnya harus Member, supaya bisa membuat token
+    deepgram_url: str = "https://api.deepgram.com"
+    elevenlabs_api_key: SecretStr = SecretStr("")
+    elevenlabs_voice_id: str = "hpp4J3VqNfWAUOO0d1Us"  # Bella (K-34), berhenti 31 Desember 2026
+    elevenlabs_model: str = "eleven_v4_turbo"
+    # Setelah jumlah sesi ini dalam 24 jam, sesi baru memakai suara browser supaya tagihan terbatas.
+    ib_daily_voice_sessions: int = 60
+
     # Batas waktu dalam detik.
-    ib_writer_timeout_s: float = 3.0
+    ib_writer_timeout_s: float = 4.0
     ib_planner_timeout_s: float = 15.0
     ib_evaluator_timeout_s: float = 30.0
     ib_evaluation_budget_s: float = 90.0
@@ -48,6 +58,11 @@ class Settings(BaseSettings):
     @classmethod
     def _model_default(cls, v: str) -> str:
         return v or "gemini-3.5-flash-lite"  # GEMINI_MODEL= yang kosong di .env
+
+    @field_validator("elevenlabs_voice_id")
+    @classmethod
+    def _voice_default(cls, v: str) -> str:
+        return v.strip() or "hpp4J3VqNfWAUOO0d1Us"
 
     @property
     def use_gemini_writer(self) -> bool:

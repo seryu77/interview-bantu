@@ -21,7 +21,7 @@ class Frozen(BaseModel):
 
 
 class AnswerPart(Frozen):
-    """Satu ucapan kandidat. Satu pertanyaan bisa punya dua: jawaban utama dan jawaban follow-up."""
+    """Satu ucapan kandidat. Satu pertanyaan punya jawaban utama dan jawaban tiap follow-up."""
 
     text: str
     prompt: str = ""  # pertanyaan follow-up yang dijawab, kosong untuk jawaban utama

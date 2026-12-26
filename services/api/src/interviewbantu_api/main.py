@@ -4,6 +4,8 @@ Alur satu sesi:
     POST /sessions                buat sesi dan interview plan (created)
     POST /sessions/{id}/start     sapaan pembuka Gembul (live)
     POST /sessions/{id}/answer    jawaban user, balasan AI (berulang sampai done = true)
+    POST /sessions/{id}/listen    token sekali jalan untuk pengenalan suara (voice.py)
+    GET  /sessions/{id}/turns/{seq}/speech   suara satu giliran AI, dengan waktu per kata
     POST /sessions/{id}/end       akhiri lebih awal (opsional)
     GET  /sessions/{id}/report    202 selama evaluating, lalu laporan (completed) atau failed
     POST /sessions/{id}/evaluate  nilai ulang bila gagal atau memakai aturan cadangan
@@ -15,6 +17,7 @@ Tidak ada endpoint daftar sesi: tanpa auth, itu akan membuka sesi milik semua or
 from __future__ import annotations
 
 import logging
+from dataclasses import asdict
 from functools import partial
 from pathlib import Path
 
@@ -45,24 +48,26 @@ from .schemas import (
     AnswerIn,
     EndIn,
     Exchange,
+    ListenOut,
     PlanItem,
     ReportOut,
     ReportPending,
     SessionCreate,
     SessionOut,
+    SpeechOut,
     Transcript,
     TurnOut,
+    VoiceOut,
 )
-from .store import Snapshot, StorageUnavailable, Store
+from .store import Snapshot, StorageUnavailable, Store, now_ms
+from .voice import Voice, VoiceUnavailable
 from .writer import GeminiWriter, ScriptWriter, Writer
 
 log = logging.getLogger(__name__)
 
-# Suara TTS mengikuti K-34. Tampilan interviewer selalu Gembul (K-38).
-VOICES = {
-    "screening": "hpp4J3VqNfWAUOO0d1Us",
-    "behavioral": "hpp4J3VqNfWAUOO0d1Us",
-}
+DAY_MS = 24 * 60 * 60 * 1000
+MAX_VOICE_MS = 2 * 60 * 60 * 1000
+CLOSING_MS = 2 * 60 * 1000
 
 
 def _open_store(cfg: Settings) -> Store:
@@ -101,7 +106,7 @@ def build_engine(cfg: Settings) -> InterviewEngine:
     return InterviewEngine(_open_store(cfg), writer, evaluate, planner, executor)
 
 
-def session_out(snap: Snapshot) -> SessionOut:
+def session_out(snap: Snapshot, voice: Voice) -> SessionOut:
     s, c = snap.session, snap.session["config"]
     plan = plan_of(s)
     return SessionOut(
@@ -109,7 +114,7 @@ def session_out(snap: Snapshot) -> SessionOut:
         **{k: c[k] for k in ("type", "role", "jd", "level", "persona", "language", "camera")},
         interviewer={
             "name": INTERVIEWER_NAME,
-            "voice_id": VOICES[c["type"]],
+            "voice_id": voice.voice_id,
             "model": s["interviewer_model"],
         },
         plan={
@@ -130,15 +135,17 @@ def session_out(snap: Snapshot) -> SessionOut:
             ],
         },
         turn_count=len(snap.turns),
+        voice={"listen": voice.can_listen, "speak": voice.can_speak},
     )  # fmt: skip
 
 
-def exchange_out(r: ExchangeResult) -> Exchange:
-    return Exchange(session=session_out(r.snapshot), ai=[TurnOut(**t) for t in r.ai], done=r.done)
+def exchange_out(r: ExchangeResult, voice: Voice) -> Exchange:
+    return Exchange(session=session_out(r.snapshot, voice), ai=[TurnOut(**t) for t in r.ai], done=r.done)
 
 
-def create_app(engine: InterviewEngine | None = None) -> FastAPI:
+def create_app(engine: InterviewEngine | None = None, voice: Voice | None = None) -> FastAPI:
     engine = engine or build_engine(settings)
+    voice = voice or Voice(settings)
 
     app = FastAPI(title="InterviewBantu API", version="0.2.0")
     app.state.engine = engine
@@ -162,23 +169,31 @@ def create_app(engine: InterviewEngine | None = None) -> FastAPI:
         log.error("database tidak bisa dihubungi: %s", e)
         return JSONResponse({"detail": "Storage is temporarily unavailable"}, 503)
 
+    @app.exception_handler(VoiceUnavailable)
+    def voice_down(_: Request, __: VoiceUnavailable) -> JSONResponse:
+        return JSONResponse({"detail": "Voice is not available"}, 503)
+
     v1 = APIRouter(prefix="/api/v1")
 
     @v1.get("/health")
     def health() -> dict[str, str]:
         return {"status": "ok"}
 
+    @v1.get("/voice")
+    def voice_services() -> VoiceOut:
+        return VoiceOut(listen=voice.can_listen, speak=voice.can_speak)
+
     @v1.post("/sessions", status_code=201)
     def create_session(body: SessionCreate, response: Response) -> SessionOut:
         if body.type not in AVAILABLE_TYPES:
             raise HTTPException(422, detail=f"Interview type '{body.type}' is not available yet")
-        out = session_out(engine.create(body.model_dump()))
+        out = session_out(engine.create(body.model_dump()), voice)
         response.headers["Location"] = f"/api/v1/sessions/{out.id}"
         return out
 
     @v1.get("/sessions/{sid}")
     def get_session(sid: str) -> SessionOut:
-        return session_out(engine.get(sid))
+        return session_out(engine.get(sid), voice)
 
     @v1.delete("/sessions/{sid}", status_code=204)
     def delete_session(sid: str) -> Response:
@@ -187,19 +202,47 @@ def create_app(engine: InterviewEngine | None = None) -> FastAPI:
 
     @v1.post("/sessions/{sid}/start")
     def start(sid: str) -> Exchange:
-        return exchange_out(engine.start(sid))
+        return exchange_out(engine.start(sid), voice)
 
     @v1.post("/sessions/{sid}/answer")
     def answer(sid: str, body: AnswerIn) -> Exchange:
-        return exchange_out(engine.answer(sid, **body.model_dump()))
+        return exchange_out(engine.answer(sid, **body.model_dump()), voice)
 
     @v1.post("/sessions/{sid}/end")
     def end(sid: str, body: EndIn | None = None) -> SessionOut:
-        return session_out(engine.end(sid))
+        return session_out(engine.end(sid), voice)
 
     @v1.post("/sessions/{sid}/evaluate", status_code=202)
     def evaluate(sid: str) -> SessionOut:
-        return session_out(engine.retry_evaluation(sid))
+        return session_out(engine.retry_evaluation(sid), voice)
+
+    def voice_session(sid: str) -> Snapshot:
+        """Suara vendor hanya untuk sesi yang sedang berjalan, dan jumlah sesinya dibatasi per hari."""
+        snap = engine.get(sid)
+        s, now = snap.session, now_ms()
+        closing = s["ended_at"] is not None and now - s["ended_at"] < CLOSING_MS  # kalimat penutup
+        fresh = s["started_at"] is not None and now - s["started_at"] < MAX_VOICE_MS
+        if not fresh or not (s["status"] == "live" or closing):
+            raise HTTPException(409, detail="Voice needs a live session")
+        earlier = engine.store.created_between(s["created_at"] - DAY_MS, s["created_at"])
+        if earlier >= settings.ib_daily_voice_sessions:
+            log.warning("batas sesi bersuara harian tercapai")
+            raise VoiceUnavailable("limit")
+        return snap
+
+    @v1.post("/sessions/{sid}/listen")
+    def listen(sid: str, response: Response) -> ListenOut:
+        c = voice_session(sid).session["config"]
+        response.headers["Cache-Control"] = "no-store"
+        return ListenOut(**asdict(voice.listen(c["role"], c["jd"])))
+
+    @v1.get("/sessions/{sid}/turns/{seq}/speech")
+    def speech(sid: str, seq: int) -> SpeechOut:
+        turns = voice_session(sid).turns
+        turn = next((t for t in turns if t["seq"] == seq and t["speaker"] == "ai"), None)
+        if turn is None:
+            raise HTTPException(404, detail="Turn not found")
+        return SpeechOut(**asdict(voice.speak(turn["text"])))
 
     @v1.get("/sessions/{sid}/transcript")
     def transcript(sid: str) -> Transcript:

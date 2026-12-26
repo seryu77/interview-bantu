@@ -59,12 +59,14 @@ def test_full_behavioral_interview(api):
     assert start["session"]["status"] == "live"
     assert start["ai"][0]["text"].startswith("Hi, I'm Gembul")
 
-    # Jawaban pendek pada pertanyaan inti memicu satu follow-up, bukan dua.
+    # Jawaban inti yang kurang digali paling banyak dua kali, tentang bagian yang berbeda.
     # Pembuka dan warmup tidak pernah digali, walau jawabannya pendek.
     for text in ["I'm a student.", "I like building apps with friends."]:
         assert api.answer(s, text).json()["ai"][0]["probe"] is False
     assert api.answer(s, "We argued once.").json()["ai"][0]["probe"] is True
-    assert api.answer(s, "It was fine.").json()["ai"][0]["probe"] is False
+    second = api.answer(s, "It was fine.").json()["ai"][0]
+    assert second["probe"] is True and "yourself" in second["text"]
+    assert api.answer(s, "Not much.").json()["ai"][0]["probe"] is False
 
     done = False
     while not done:
@@ -93,8 +95,8 @@ def test_full_behavioral_interview(api):
 
     # Jawaban utama dan follow-up dinilai sebagai satu jawaban.
     conflict = next(a for a in rep["answer_details"] if a["question_id"] == "conflict")
-    assert conflict["text"] == "We argued once.\n\nIt was fine."
-    assert [p["follow_up"] is None for p in conflict["parts"]] == [True, False]
+    assert conflict["text"] == "We argued once.\n\nIt was fine.\n\nNot much."
+    assert [p["follow_up"] is None for p in conflict["parts"]] == [True, False, False]
 
 
 def test_answer_before_start_and_after_end_is_409(api):

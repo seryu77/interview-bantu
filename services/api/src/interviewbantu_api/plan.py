@@ -35,7 +35,7 @@ class Question(BaseModel, frozen=True):
     phase: Phase
     text: str
     repeat_text: str = ""  # versi pendek saat kandidat minta diulang (untuk pembuka)
-    probe: bool = False  # boleh digali satu kali
+    probe: bool = False  # boleh digali (batasnya di review.py)
     targets: list[str] = []  # dimensi rubrik yang diuji
     competency: str | None = None  # id kompetensi dari lowongan
 

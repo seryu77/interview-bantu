@@ -8,6 +8,7 @@ os.environ["IB_INTERVIEWER"] = "script"
 os.environ["IB_EVALUATOR"] = "rules"
 os.environ["IB_PLANNER"] = "standard"
 os.environ["GEMINI_API_KEY"] = ""
+os.environ["IB_VOICE"] = "browser"
 
 import time
 
@@ -42,7 +43,7 @@ def new_store() -> Store:
 class Api:
     """Pembungkus tipis TestClient supaya tes terbaca sebagai langkah user."""
 
-    def __init__(self, **engine):
+    def __init__(self, voice=None, **engine):
         self.engine = InterviewEngine(
             store=engine.pop("store", None) or new_store(),
             writer=engine.pop("writer", None) or ScriptWriter(),
@@ -50,7 +51,7 @@ class Api:
             **engine,
         )
         # raise_server_exceptions=False: error tak terduga terlihat sebagai 500, seperti klien asli.
-        self.http = TestClient(create_app(self.engine), raise_server_exceptions=False)
+        self.http = TestClient(create_app(self.engine, voice), raise_server_exceptions=False)
 
     def post(self, path, body=None):
         return self.http.post(f"/api/v1/sessions{path}", json=body)

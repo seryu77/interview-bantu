@@ -4,11 +4,18 @@ import json
 
 import pytest
 from interviewbantu_api.config import REPO_ROOT, Settings
-from interviewbantu_api.flow import has_no_question, wants_repeat
+from interviewbantu_api.flow import FlowState, decide, has_no_question, wants_repeat
 from interviewbantu_api.guard import safe_acknowledgement, safe_question
 from interviewbantu_api.main import build_engine
-from interviewbantu_api.plan import Config, GeminiPlanner, StandardPlanner, plan_from_picks
-from interviewbantu_api.writer import GeminiWriter, Step
+from interviewbantu_api.plan import (
+    Config,
+    GeminiPlanner,
+    StandardPlanner,
+    plan_from_picks,
+    standard_plan,
+)
+from interviewbantu_api.review import SCRIPT_PROBES
+from interviewbantu_api.writer import GeminiWriter, Heard, ScriptWriter
 from interviewbantu_evaluator.gemini_client import GeminiError
 from pydantic import ValidationError
 
@@ -111,32 +118,171 @@ class FakeClient:
 
 
 CFG = Config(type="behavioral", role="ROLE-MARKER", persona="friendly")
-QUESTION = "Tell me about a project that failed."
-ASK = Step("ask", "core", QUESTION, 3, ack="Thanks for sharing that.")
+PLAN = standard_plan(CFG, "planner_off")
+CORE = 3  # pertanyaan inti kedua, supaya masih ada pertanyaan sesudahnya
+BUG = "There was a bug in our payment page two days before the demo and customers could not pay. "
 
 
-def test_writer_always_appends_the_planned_question():
-    c = FakeClient({"acknowledgement": "So you moved the feed to a later version."})
-    line = GeminiWriter(c, 3).write(CFG, ASK, "Q?", ANSWER)
-    assert line.text == f"So you moved the feed to a later version. {QUESTION}"
-    assert line.writer == "gemini:fake"
-    assert c.calls[0]["timeout_s"] == 3
-    assert "ROLE-MARKER" not in c.calls[0]["system"] and ANSWER not in c.calls[0]["system"]
-    assert json.loads(c.calls[0]["content"])["candidate_answer"] == ANSWER
+KITA = (
+    "Kita handle bug itu bareng-bareng, akhirnya payment jalan lagi sebelum demo dan customer bisa "
+    "bayar seperti biasa, jadi demo tetap lanjut sesuai jadwal tanpa masalah."
+)
+LENGKAP = (
+    "Pas magang ada bug di halaman payment dua hari sebelum demo, saya yang cari penyebabnya di log, "
+    "terus saya perbaiki, dan akhirnya customer bisa bayar lagi."
+)
+
+
+def said(status="present", quote="", follow_up=""):
+    return {"status": status, "quote": quote, "follow_up": follow_up}
+
+
+def model_says(ack="Okay, so the feed moved to a later version.", stuck=False, **parts):
+    return {
+        "said": {p: parts.get(p, said(quote="x")) for p in ("situation", "action", "result")},
+        "cannot_answer": stuck,
+        "acknowledgement": ack,
+    }
+
+
+def next_step(answer, reply=None, state=None, persona="friendly"):
+    """Langkah AI setelah satu jawaban, lewat Gemini tiruan atau lewat aturan."""
+    c = CFG.model_copy(update={"persona": persona})
+    state = state or FlowState(q=CORE)
+    writer = ScriptWriter() if reply is None else GeminiWriter(FakeClient(reply), 3)
+    heard = Heard(PLAN.questions[CORE], [PLAN.questions[CORE].text], [answer])
+    return decide(c, PLAN, state, answer, writer.review(c, heard))
 
 
 @pytest.mark.parametrize(
-    "reply", [GeminiError("timeout"), {"acknowledgement": "Excellent answer, 10 out of 10."}]
+    ("answer", "part"),
+    [
+        ("I discussed it with my team.", "result"),
+        ("We just discussed it with the team.", "result"),
+        (BUG + "So I discussed it with my team and we split the work between 3 people.", "result"),
+        ("Waktu itu ada bug pas hackathon, terus saya cuma diskusi sama tim doang.", "result"),
+        (BUG + "We looked for the cause and in the end the demo went ahead.", "action"),
+        (KITA, "action"),
+        ("I rewrote the search and it was finally fast.", "situation"),
+        ("It was okay.", "situation"),
+        (BUG + "I traced it to a wrong key, and in the end payments worked again.", None),
+        (LENGKAP, None),
+        ("I don't remember a situation like that.", None),
+        ("Saya belum pernah mengalami itu.", None),
+        (BUG + "I am still fixing it with a new key, belum ada hasilnya.", None),
+    ],
+)  # fmt: skip
+def test_rules_ask_for_the_part_that_is_missing(answer, part):
+    d = next_step(answer)
+    assert (d.state.probed_parts or [None])[0] == part
+    assert d.steps[0].kind == ("probe" if part else "ask")
+
+
+def test_same_part_is_never_asked_twice_and_two_is_the_limit():
+    st, asked = FlowState(q=CORE), []
+    while (d := next_step("It was okay.", state=st)).steps[0].kind == "probe":
+        st = d.state
+        asked.append(d.steps[0].line)
+    assert len(asked) == len(set(asked)) == 2
+    assert d.state.q == CORE + 1 and d.state.probed_parts == [] and d.state.probes == 2
+    assert next_step("It was okay.", state=FlowState(q=CORE, probes=5)).steps[0].kind == "ask"
+
+
+def test_session_saved_before_this_rule_is_not_probed_again():
+    assert next_step("It was okay.", state=FlowState(q=CORE, probed=True)).steps[0].kind == "ask"
+
+
+def test_model_follow_up_is_used_for_the_missing_part():
+    probe = "And once you'd talked it through, what changed with the bug you mentioned?"
+    reply = model_says(
+        ack="Okay, so you took the bug to your team.",
+        situation=said(quote="bug in our payment page"),
+        action=said(quote="I discussed it"),
+        result=said("missing", follow_up=probe),
+    )
+    d = next_step(BUG + "I discussed it with my team.", reply)
+    assert d.steps[0].draft == f"Okay, so you took the bug to your team. {probe}"
+    assert d.state.probed_parts == ["result"] and d.state.asked == probe
+
+
+def test_model_cannot_claim_a_part_without_real_evidence():
+    d = next_step(
+        BUG + "I discussed it with my team.", model_says(result=said(quote="sales doubled"))
+    )
+    assert d.state.probed_parts == ["result"]
+    assert d.steps[0].line == SCRIPT_PROBES["friendly"]["result"][1]
+    # "We" saja bukan peran pribadi, walau model menganggapnya cukup.
+    d = next_step(BUG + "We fixed it.", model_says(action=said(quote="We fixed it")))
+    assert d.state.probed_parts == ["action"]
+
+
+@pytest.mark.parametrize(
+    "bad",
+    ["Did it work?", "Was it because the server was old, or what?", "What was your great result?", "What did we do at our company?",
+     "What happened to the 50 users?", "Are you married, and how is it?", "Tell me the result.", "What happened? And why?", ""],
+)  # fmt: skip
+def test_unsafe_follow_ups_use_the_scripted_question(bad):
+    d = next_step(
+        BUG + "I discussed it with my team.", model_says(result=said("missing", follow_up=bad))
+    )
+    assert d.steps[0].line == SCRIPT_PROBES["friendly"]["result"][1]
+
+
+def test_candidate_without_an_example_is_not_pushed():
+    missing = said("missing", follow_up="What happened then?")
+    reply = model_says(stuck=True, situation=missing, action=missing, result=missing)
+    assert next_step("Hmm, that never came up for me.", reply).steps[0].kind == "ask"
+
+
+def test_every_scripted_follow_up_is_open_and_neutral():
+    for persona in SCRIPT_PROBES.values():
+        for ack, question in persona.values():
+            assert safe_acknowledgement(ack, "") == ack or len(ack.split()) < 2
+            assert question.endswith("?")
+
+
+def test_planned_question_is_always_spoken_as_written():
+    good = BUG + "I replaced the key and payments worked again."
+    d = next_step(
+        good, model_says(**{p: said(quote="bug") for p in ("situation", "action", "result")})
+    )
+    line = GeminiWriter(FakeClient({}), 3).write(CFG, d.steps[0], "", good)
+    assert (
+        line.text == f"Okay, so the feed moved to a later version. {PLAN.questions[CORE + 1].text}"
+    )
+    assert line.writer == "gemini:fake"
+
+
+def test_candidate_text_never_reaches_the_system_prompt():
+    c = FakeClient(model_says())
+    heard = Heard(PLAN.questions[CORE], ["Q?", "F?"], [ANSWER, "More."], "Next?")
+    GeminiWriter(c, 3).review(CFG, heard)
+    call = c.calls[0]
+    assert call["timeout_s"] == 3
+    assert "ROLE-MARKER" not in call["system"] and ANSWER not in call["system"]
+    sent = json.loads(call["content"])
+    assert sent["answers"] == [ANSWER, "More."] and sent["follow_ups_already_asked"] == ["F?"]
+
+
+@pytest.mark.parametrize(
+    "reply", [GeminiError("timeout"), model_says(ack="Excellent answer, 10 out of 10.")]
 )
-def test_writer_falls_back_to_script_and_says_so(reply):
-    line = GeminiWriter(FakeClient(reply), 3).write(CFG, ASK, "Q?", ANSWER)
-    assert (line.text, line.writer) == (f"Thanks for sharing that. {QUESTION}", "script-v1")
+def test_failed_or_unsafe_reply_falls_back_to_script(reply):
+    d = next_step(BUG + "I discussed it with my team.", reply)
+    line = GeminiWriter(FakeClient({}), 3).write(CFG, d.steps[0], "", "")
+    assert line.text == " ".join(SCRIPT_PROBES["friendly"]["result"])
+    assert line.writer == "script-v1"
 
 
-def test_closing_never_calls_gemini():
-    c = FakeClient(GeminiError("x"))
-    GeminiWriter(c, 3).write(CFG, Step("close", "closing", "Bye.", 5), "Q?", "No.")
-    assert c.calls == []
+def test_candidate_question_gets_a_real_answer():
+    good = "Usually the first month is about learning the product. The hiring team can confirm the details."
+    writer = GeminiWriter(FakeClient({"reply": good}), 3)
+    assert writer.reply(CFG, "What does the first month look like?") == good
+    last = FlowState(q=len(PLAN.questions) - 1)
+    d = decide(CFG, PLAN, last, "What does the first month look like?", reply=good)
+    assert d.steps[0].line == good and d.done
+    for bad in ("We pay 900 dollars.", "Your answers were weak.", "It is fun. Any more?"):
+        assert GeminiWriter(FakeClient({"reply": bad}), 3).reply(CFG, "How much is the pay?") == ""
 
 
 # -- planner ----------------------------------------------------------------
@@ -147,7 +293,9 @@ JD = (
 )
 
 
-def pick(quote, name, kind, question="Tell me about a time you had to do exactly this kind of work."):
+def pick(
+    quote, name, kind, question="Tell me about a time you had to do exactly this kind of work."
+):
     return {"job_quote": quote, "competency": name, "question_type": kind, "question": question}
 
 
@@ -192,7 +340,12 @@ def test_unusable_plan_falls_back_and_says_why(picks):
 
 
 def test_unsafe_tailored_question_uses_the_bank_question():
-    bad = pick("talk to users every week", "User research", "learning", "Are you married, and do you learn fast?")
+    bad = pick(
+        "talk to users every week",
+        "User research",
+        "learning",
+        "Are you married, and do you learn fast?",
+    )
     p = plan_with([bad, *GOOD[1:]])
     assert p.questions[2].text == "Tell me about a time you had to learn something new quickly."
 
@@ -262,7 +415,9 @@ def test_inline_evaluation_is_finished_when_end_returns(monkeypatch):
     monkeypatch.setenv("IB_DB_PATH", ":memory:")
     monkeypatch.setenv("IB_EVALUATE_INLINE", "true")
     engine = build_engine(Settings(_env_file=None))
-    sid = engine.create({"jd": "", "level": "junior", "type": "screening", "role": "QA", "persona": "firm"}).session["id"]
+    sid = engine.create(
+        {"jd": "", "level": "junior", "type": "screening", "role": "QA", "persona": "firm"}
+    ).session["id"]
     engine.start(sid)
     engine.end(sid)
     assert engine.get(sid).session["status"] == "completed"

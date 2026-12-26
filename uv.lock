@@ -638,6 +638,7 @@ source = { editable = "services/api" }
 dependencies = [
     { name = "fastapi" },
     { name = "google-genai" },
+    { name = "httpx" },
     { name = "interviewbantu-evaluator" },
     { name = "psycopg", extra = ["binary"] },
     { name = "pydantic-settings" },
@@ -648,6 +649,7 @@ dependencies = [
 requires-dist = [
     { name = "fastapi", specifier = ">=0.115" },
     { name = "google-genai", specifier = ">=1.0" },
+    { name = "httpx", specifier = ">=0.27" },
     { name = "interviewbantu-evaluator", editable = "services/evaluator" },
     { name = "psycopg", extras = ["binary"], specifier = ">=3.2" },
     { name = "pydantic-settings", specifier = ">=2.4" },

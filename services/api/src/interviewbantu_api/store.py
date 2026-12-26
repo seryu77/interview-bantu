@@ -215,6 +215,15 @@ class Store:
             assert snap is not None
             return snap
 
+    def created_between(self, start: int, end: int) -> int:
+        with self._reading() as db:
+            row = self._run(
+                db,
+                f"SELECT COUNT(*) AS n FROM {self._sessions} WHERE created_at >= ? AND created_at < ?",
+                (start, end),
+            ).fetchone()
+            return row["n"]
+
     def delete(self, sid: str) -> bool:
         if "\0" in sid:
             return False

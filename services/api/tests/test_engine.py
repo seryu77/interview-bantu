@@ -199,7 +199,7 @@ def test_repeat_request_does_not_consume_the_answer(api):
     probe = api.answer(sid, "We argued.").json()["ai"][0]
     assert probe["probe"] is True
     again = api.answer(sid, "Can you say that again?").json()["ai"][0]
-    assert "specific example" in again["text"]
+    assert again["text"].startswith("Of course.") and "How did it turn out?" in again["text"]
     api.post(f"/{sid}/end")
     texts = [a["text"] for a in api.report(sid).json()["answer_details"]]
     assert texts == ["Hi.", "Apps.", "We argued."]

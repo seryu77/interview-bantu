@@ -10,6 +10,14 @@ import re
 from pydantic import BaseModel
 
 from .plan import Config, InterviewPlan, Question
+from .review import (
+    MAX_PROBES_PER_QUESTION,
+    MAX_PROBES_PER_SESSION,
+    SCRIPT_PROBES,
+    Part,
+    Review,
+    rule_review,
+)
 from .writer import Step
 
 ACKS = {
@@ -102,35 +110,11 @@ def wants_repeat(answer: str) -> bool:
     return bool(_REPEAT.match(rest)) and len(rest) < len(answer)
 
 
-def follow_up(q: Question, answer: str, interview_type: str, persona: str) -> tuple[str, str] | None:
-    """Satu pertanyaan lanjutan (tanggapan, pertanyaan) bila jawaban inti kurang. None jika cukup."""
-    if not q.probe:
-        return None
-    friendly = persona == "friendly"
-    if len(answer.split()) < 25:
-        if friendly:
-            return (
-                "Thanks.",
-                "Could you give me a specific example, with a bit more detail about the situation?",
-            )
-        return "That's quite short.", "Give me a specific example, please."
-    if interview_type != "behavioral":
-        return None
-    if not re.search(r"\b(I|I'm|I've|my)\b", answer):
-        return "You mentioned the team a lot.", "What did you personally do?"
-    if not re.search(r"\d|percent|%", answer, re.IGNORECASE):
-        if friendly:
-            return (
-                "Thanks for walking me through that.",
-                "How did it turn out? If you have any numbers, I'd love to hear them.",
-            )
-        return "Understood.", "What was the result? Give me a number if you have one."
-    return None
-
-
 class FlowState(BaseModel):
     q: int = 0
-    probed: bool = False
+    probed: bool = False  # pertanyaan ini sudah pernah digali
+    probed_parts: list[str] = []  # bagian yang sudah ditanyakan, tidak pernah ditanyakan dua kali
+    probes: int = 0  # jumlah follow-up di seluruh sesi
     asked: str = ""  # pertanyaan terakhir tanpa tanggapan, untuk diulang dan untuk evaluator
 
 
@@ -153,8 +137,33 @@ def opening(plan: InterviewPlan) -> Decision:
     return Decision(state=FlowState(asked=_spoken(q)), steps=[Step("ask", q.phase, q.text, 0)])
 
 
-def decide(c: Config, plan: InterviewPlan, st: FlowState, answer: str) -> Decision:
-    """Langkah AI setelah kandidat menjawab. Tidak mengubah `st`, state baru ada di hasil."""
+def next_probe(q: Question, st: FlowState, review: Review) -> Part | None:
+    """Bagian yang digali berikutnya. None bila cukup, atau jatahnya habis."""
+    asked = len(st.probed_parts) or int(st.probed)  # sesi lama hanya mencatat `probed`
+    if not q.probe or asked >= MAX_PROBES_PER_QUESTION or st.probes >= MAX_PROBES_PER_SESSION:
+        return None
+    if st.probed and not st.probed_parts:
+        return None
+    return next((p for p in review.missing if p not in st.probed_parts), None)
+
+
+def needs_review(plan: InterviewPlan, st: FlowState, answer: str) -> bool:
+    return plan.questions[st.q].phase != "candidate" and not wants_repeat(answer)
+
+
+def decide(
+    c: Config,
+    plan: InterviewPlan,
+    st: FlowState,
+    answer: str,
+    review: Review | None = None,
+    reply: str = "",
+) -> Decision:
+    """Langkah AI setelah kandidat menjawab. Tidak mengubah `st`, state baru ada di hasil.
+
+    `review`: hasil membaca jawaban. Tanpa itu, aturan di review.py yang menilai jawaban ini saja.
+    `reply`: jawaban untuk pertanyaan kandidat di akhir, kosong berarti naskah.
+    """
     q = plan.questions[st.q]
     if wants_repeat(answer):
         asked = st.asked or _spoken(q)
@@ -164,21 +173,37 @@ def decide(c: Config, plan: InterviewPlan, st: FlowState, answer: str) -> Decisi
     if q.phase == "candidate":
         steps = [Step("close", "closing", CLOSING[c.persona], st.q)]
         if not has_no_question(answer):
-            steps.insert(0, Step("answer_candidate", "candidate", CANDIDATE_ANSWER[c.persona], st.q))
+            line = reply or CANDIDATE_ANSWER[c.persona]
+            steps.insert(
+                0, Step("answer_candidate", "candidate", line, st.q, by_model=bool(reply))
+            )
         return Decision(state=st, steps=steps)
 
-    probe = None if st.probed else follow_up(q, answer, c.type, c.persona)
-    if probe:
-        ack, line = probe
+    review = review or rule_review(q, [answer])
+    if part := next_probe(q, st, review):
+        ack, line = SCRIPT_PROBES[c.persona][part]
+        tailored = review.probes.get(part, "")
+        line = tailored or line
         return Decision(
-            state=FlowState(q=st.q, probed=True, asked=line),
-            steps=[Step("probe", q.phase, line, st.q, ack=ack)],
-        )
+            state=FlowState(
+                q=st.q,
+                probed=True,
+                probed_parts=[*st.probed_parts, part],
+                probes=st.probes + 1,
+                asked=line,
+            ),
+            steps=[
+                Step(
+                    "probe", q.phase, line, st.q,
+                    ack=review.ack or ack, by_model=bool(review.ack or tailored),
+                )
+            ],
+        )  # fmt: skip
 
     i = st.q + 1
     nxt = plan.questions[i]
-    ack = ACKS[c.persona][i % len(ACKS[c.persona])]
+    ack = review.ack or ACKS[c.persona][i % len(ACKS[c.persona])]
     return Decision(
-        state=FlowState(q=i, asked=_spoken(nxt)),
-        steps=[Step("ask", nxt.phase, nxt.text, i, ack=ack)],
+        state=FlowState(q=i, probes=st.probes, asked=_spoken(nxt)),
+        steps=[Step("ask", nxt.phase, nxt.text, i, ack=ack, by_model=bool(review.ack))],
     )

@@ -25,7 +25,7 @@ COMPANY_CLAIM = re.compile(
 VERDICT = re.compile(
     r"\b(scor(?:e|es|ed|ing)|rating|rated?|grad(?:e|ed)|points?|marks?|(?:my|your|some) feedback|feedback (?:on|for)|evaluat\w*|assess\w*|"
     r"out of (?:ten|five|four|\d+)|great|excellent|good|better|best|impress\w*|strong\w*|perfect\w*|"
-    r"amazing|fantastic|wonderful|outstanding|well done|nice\w*|love|solid|brilliant|awesome|"
+    r"paid off|amazing|fantastic|wonderful|outstanding|well done|nice\w*|love|solid|brilliant|awesome|"
     r"terrific|superb|remarkable|exceptional|commendable|admirable|valuable|insightful|"
     r"clear(?:ly)?|thorough|detailed|weak\w*|poor\w*|vague|unclear|bad|wrong|"
     r"correct\w*|incorrect\w*|lacks?|lacking|(?:is|are|was|were|you're) missing|too short|not enough|"
@@ -55,6 +55,47 @@ def safe_acknowledgement(text: str, answer: str) -> str | None:
         return None
     if set(re.findall(r"\d+", t)) - set(re.findall(r"\d+", answer)):
         return None  # angka yang tidak pernah disebut kandidat
+    return t
+
+
+_OPEN = re.compile(r"\b(?:what|how|which|who|where|when)\b", re.IGNORECASE)
+_LEADING = re.compile(
+    r"\b(?:was it because|is it because|didn't|wasn't|weren't|isn't|don't you|right\?|correct\?|"
+    r"i (?:assume|guess|suppose)|star\b|missing)",
+    re.IGNORECASE,
+)
+
+
+def safe_probe(text: str, answer: str) -> str | None:
+    """Pertanyaan lanjutan yang terbuka dan tidak menuntun, atau None (lalu dipakai naskah)."""
+    t = " ".join(text.split(" ")).strip()
+    if not 3 <= len(t.split()) <= 30 or len(t) > 200 or not _plain(t):
+        return None
+    if not t.endswith("?") or re.search(r"[.!?]\s", t) or not _OPEN.search(t):
+        return None
+    if any(p.search(t) for p in (_LEADING, VERDICT, PROTECTED, COMPANY_CLAIM)):
+        return None
+    if set(re.findall(r"\d+", t)) - set(re.findall(r"\d+", answer)):
+        return None
+    return t
+
+
+_ABOUT_CANDIDATE = re.compile(
+    r"\b(?:you did|your (?:answers?|score|chances|performance|interview)|you(?:'re| are) hired|"
+    r"you(?:'ve| have) (?:passed|failed)|you(?:'ll| will) get the job)\b",
+    re.IGNORECASE,
+)
+
+
+def safe_reply(text: str, question: str) -> str | None:
+    """Jawaban untuk pertanyaan kandidat: umum, tanpa fakta perusahaan, tanpa penilaian."""
+    t = " ".join(text.split(" ")).strip()
+    if not 4 <= len(t.split()) <= 65 or len(t) > 420 or not _plain(t) or t[-1] not in ".!" or "?" in t:
+        return None
+    if any(p.search(t) for p in (_ABOUT_CANDIDATE, PROTECTED, COMPANY_CLAIM)):
+        return None
+    if set(re.findall(r"\d+", t)) - set(re.findall(r"\d+", question)):
+        return None
     return t
 
 

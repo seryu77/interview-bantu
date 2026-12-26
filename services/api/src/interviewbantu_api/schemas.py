@@ -56,6 +56,24 @@ class Interviewer(BaseModel):
     model: str
 
 
+class VoiceOut(BaseModel):
+    """Layanan suara yang tersedia. False berarti web memakai suara browser atau mode ketik."""
+
+    listen: bool
+    speak: bool
+
+
+class ListenOut(BaseModel):
+    url: str
+    token: str
+    sample_rate: int
+
+
+class SpeechOut(BaseModel):
+    audio: str  # mp3, base64
+    words: list[tuple[float, float]]  # detik mulai dan selesai. Kosong bila vendor tidak memberi waktu
+
+
 class PlanItem(BaseModel):
     index: int
     phase: Phase
@@ -84,6 +102,7 @@ class SessionOut(BaseModel):
     language: str
     camera: bool
     interviewer: Interviewer
+    voice: VoiceOut
     plan: Plan
     turn_count: int
     ended_early: bool

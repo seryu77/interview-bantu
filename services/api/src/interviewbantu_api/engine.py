@@ -22,10 +22,18 @@ from typing import Any
 from interviewbantu_evaluator.contract import AnswerPart, EvaluationRequest, EvaluatorError
 from interviewbantu_evaluator.report import Report
 
-from .flow import FlowState, decide, opening
+from .flow import (
+    Decision,
+    FlowState,
+    decide,
+    has_no_question,
+    needs_review,
+    opening,
+    wants_repeat,
+)
 from .plan import Config, InterviewPlan, Planner, StandardPlanner, standard_plan
 from .store import Snapshot, StaleSession, Store, now_ms
-from .writer import Line, Step, Writer
+from .writer import Heard, Line, Step, Writer
 
 log = logging.getLogger(__name__)
 
@@ -204,12 +212,12 @@ class InterviewEngine:
                 raise SessionConflict(f"Session is {s['status']}, not live")
             c, plan = config_of(s), plan_of(s)
             st = FlowState(**(s["flow"] or {}))
-            d = decide(c, plan, st, text)
+            is_answer = not wants_repeat(text)
             user = {
                 "speaker": "user",
                 "text": text,
                 "phase": plan.questions[st.q].phase,
-                "kind": "answer" if d.is_answer else "repeat_request",
+                "kind": "answer" if is_answer else "repeat_request",
                 "question_index": st.q,
                 "input_mode": input_mode,
                 "duration_ms": duration_ms,
@@ -218,6 +226,7 @@ class InterviewEngine:
             }
             self._pending[sid] = (s["version"], user)
             try:
+                d = self._listen(c, plan, st, snap, text)
                 ai = self._speak(c, d.steps, st.asked, text)
                 changes: dict[str, Any] = {"flow": d.state.model_dump()}
                 if d.done:
@@ -234,6 +243,29 @@ class InterviewEngine:
             if d.done:
                 self._schedule(after)
             return ExchangeResult(after, after.turns[len(snap.turns) + 1 :], d.done)
+
+    def _listen(
+        self, c: Config, plan: InterviewPlan, st: FlowState, snap: Snapshot, text: str
+    ) -> Decision:
+        """Baca jawabannya (mungkin lewat Gemini), lalu tentukan langkah berikutnya."""
+        q = plan.questions[st.q]
+        if needs_review(plan, st, text):
+            here = [t for t in snap.turns if t["question_index"] == st.q]
+            answers = [t for t in here if t["speaker"] == "user" and t["kind"] == "answer"]
+            nxt = plan.questions[st.q + 1]
+            heard = Heard(
+                question=q,
+                asked=[q.repeat_text or q.text, *[t["asked"] for t in answers if t["asked"]]]
+                + ([st.asked] if st.probed else []),
+                answers=[*[t["text"] for t in answers], text],
+                next_question=nxt.repeat_text or nxt.text,
+                last_lines=[t["text"] for t in snap.turns if t["speaker"] == "ai"][-2:],
+            )
+            return decide(c, plan, st, text, self.writer.review(c, heard))
+        reply = ""
+        if q.phase == "candidate" and not wants_repeat(text) and not has_no_question(text):
+            reply = self.writer.reply(c, text)
+        return decide(c, plan, st, text, reply=reply)
 
     def end(self, sid: str) -> Snapshot:
         """Akhiri lebih awal. Jawaban yang masih menunggu balasan AI ikut disimpan dan dinilai."""

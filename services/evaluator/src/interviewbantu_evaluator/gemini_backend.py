@@ -100,7 +100,8 @@ fact is missing, write a blank in square brackets that says what to fill in, for
 [number of users affected]. Do not smooth over a gap with a plausible action, feeling or outcome: \
 if the candidate did not say how it was solved, that is a blank. If the answer has no usable facts, write an outline made of such blanks.
 
-Fairness: judge content only. Never assess or mention accent, dialect, grammar mistakes that do not \
+Fairness: judge content only. The answer comes from speech recognition and may mix Indonesian and \
+English: read both languages equally and never mark it down for mixing them or for a misheard word. Never assess or mention accent, dialect, grammar mistakes that do not \
 block meaning, religion, ethnicity, gender, marital status, family plans, age, appearance, \
 disability, sexual orientation, politics or personal "culture fit". Do not use the em dash character.
 
@@ -157,8 +158,10 @@ def build_content(req: EvaluationRequest) -> str:
     }
     follow_ups = [p.prompt for p in req.parts if p.prompt]
     if follow_ups:
-        data["note"] = "The last paragraph of `answer` replies to `follow_up_question`."
-        data["follow_up_question"] = follow_ups[-1]
+        data["note"] = (
+            f"The last {len(follow_ups)} paragraph(s) of `answer` reply to `follow_up_questions`, in order."
+        )
+        data["follow_up_questions"] = follow_ups
     if req.job_description:
         data["job_description"] = req.job_description
     return json.dumps(data, ensure_ascii=False)
