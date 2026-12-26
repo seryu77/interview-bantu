@@ -2,18 +2,26 @@ package id.interviewbantu.qa.support;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+import java.io.IOException;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.time.Duration;
 import org.openqa.selenium.JavascriptExecutor;
 import org.openqa.selenium.WebDriver;
 
 /**
- * Akses ke state app yang tersimpan di localStorage (hanya teks, sesuai kebijakan privasi app).
+ * Akses ke state app: preferensi di browser, dan sesi di server lewat API (K-41).
  * Dipakai untuk menyiapkan data uji dan memeriksa hasil, bukan untuk "jalan pintas" aksi user.
  */
 public final class AppState {
     private AppState() {}
 
     private static final ObjectMapper JSON = new ObjectMapper();
-    public static final String SESSIONS_KEY = "ib.sessions.v1";
+    // HTTP/1.1: tawaran naik ke HTTP/2 membuat uvicorn kehilangan isi permintaan (422 "body required").
+    private static final HttpClient HTTP = HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1).build();
 
     private static Object js(WebDriver d, String script, Object... args) {
         return ((JavascriptExecutor) d).executeScript(script, args);
@@ -30,27 +38,55 @@ public final class AppState {
         js(d, "sessionStorage.removeItem('ib.intro');");
     }
 
-    /** Membuat sesi langsung di storage, untuk tes yang fokus ke ruang interview. */
+    /** Membuat sesi lewat API, untuk tes yang fokus ke ruang interview. */
     public static String seedSession(WebDriver d, String type, String role, String persona) {
-        String id = "s-qa-" + Long.toString(System.nanoTime(), 36);
-        js(d, """
-                const [id, type, role, persona] = arguments;
-                const all = JSON.parse(localStorage.getItem('ib.sessions.v1') || '{}');
-                all[id] = { config: { id, type, role, jd: '', level: 'junior', persona, lang: 'en', camera: false, createdAt: Date.now() }, turns: [] };
-                localStorage.setItem('ib.sessions.v1', JSON.stringify(all));
-                """, id, type, role, persona);
-        return id;
+        ObjectNode body = JSON.createObjectNode().put("type", type).put("role", role).put("persona", persona);
+        return call("POST", "", body.toString()).get("id").asText();
     }
 
+    /** Isi sesi menurut server: config, turns, endedAt. Null bila sesi tidak ada atau sudah dihapus. */
     public static JsonNode session(WebDriver d, String id) {
+        JsonNode config = call("GET", "/" + id, null);
+        if (config == null) return null;
+        ObjectNode out = JSON.createObjectNode();
+        out.set("config", config);
+        out.set("turns", call("GET", "/" + id + "/transcript", null).get("turns"));
+        if (config.hasNonNull("ended_at")) out.set("endedAt", config.get("ended_at"));
+        return out;
+    }
+
+    private static JsonNode call(String method, String path, String body) {
         try {
-            Object raw = js(d, "return localStorage.getItem('ib.sessions.v1');");
-            if (raw == null) return null;
-            JsonNode all = JSON.readTree(raw.toString());
-            return all.get(id);
-        } catch (Exception e) {
-            throw new IllegalStateException("Gagal membaca sesi dari localStorage", e);
+            var publisher = body == null ? HttpRequest.BodyPublishers.noBody() : HttpRequest.BodyPublishers.ofString(body);
+            var request = HttpRequest.newBuilder(URI.create(TestConfig.apiUrl() + "/api/v1/sessions" + path))
+                    .timeout(Duration.ofSeconds(20))
+                    .header("Content-Type", "application/json")
+                    .method(method, publisher)
+                    .build();
+            var response = HTTP.send(request, HttpResponse.BodyHandlers.ofString());
+            if (response.statusCode() == 404) return null;
+            if (response.statusCode() >= 300) throw new IllegalStateException(method + " " + path + " dijawab " + response.statusCode() + ": " + response.body());
+            return JSON.readTree(response.body());
+        } catch (IOException e) {
+            throw new IllegalStateException("Server API tidak bisa dihubungi di " + TestConfig.apiUrl() + ". Jalankan dulu: pnpm qa:api-server", e);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException(e);
         }
+    }
+
+    /** Server tidak terjangkau dari browser: permintaan tidak pernah sampai. */
+    public static void cutConnection(WebDriver d) {
+        js(d, "window.__fetch ??= window.fetch; window.fetch = () => Promise.reject(new TypeError('offline'));");
+    }
+
+    /** Kasus yang lebih licik: server menerima permintaannya, tapi jawabannya hilang di jalan. */
+    public static void loseResponses(WebDriver d) {
+        js(d, "window.__fetch ??= window.fetch; window.fetch = async (...a) => { await window.__fetch(...a); throw new TypeError('lost'); };");
+    }
+
+    public static void restoreConnection(WebDriver d) {
+        js(d, "window.fetch = window.__fetch;");
     }
 
     public static int countTurns(WebDriver d, String id, String speaker) {

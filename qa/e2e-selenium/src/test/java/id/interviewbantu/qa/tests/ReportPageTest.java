@@ -9,21 +9,62 @@ import id.interviewbantu.qa.support.AppState;
 import id.interviewbantu.qa.support.BaseTest;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.openqa.selenium.By;
 
 @DisplayName("Halaman laporan")
 class ReportPageTest extends BaseTest {
 
     @Test
-    @DisplayName("Laporan contoh menampilkan skor, sinyal, 10 dimensi, dan transkrip")
+    @DisplayName("Laporan contoh menampilkan skor, sinyal, dimensi, dan transkrip")
     void sampleReport() {
         open("/laporan/contoh");
         ReportPage report = new ReportPage(driver).waitLoaded();
         assertThat(report.score()).isBetween(0, 100);
         assertThat(report.signal()).isNotBlank();
-        assertThat(report.dimensionIds()).hasSize(10);
+        assertThat(report.dimensionIds()).contains("A1", "A2", "A3", "D1", "D3").doesNotHaveDuplicates();
         report.toggleTranscript();
-        assertThat(report.transcriptItems()).isEqualTo(8);
+        assertThat(report.transcriptItems()).isGreaterThanOrEqualTo(14);
         assertNoJsErrors();
+    }
+
+    @Test
+    @DisplayName("Setiap dimensi bisa dibuka dan kutipannya benar-benar ada di transkrip")
+    void evidenceComesFromTranscript() {
+        open("/laporan/contoh");
+        ReportPage report = new ReportPage(driver).waitLoaded();
+        report.toggleTranscript();
+        String transcript = driver.findElement(ReportPage.testId("transcript")).getText();
+        assertThat(report.dimensionIds()).isNotEmpty();
+        int quotes = 0;
+        for (String id : report.dimensionIds()) {
+            report.openDimension(id);
+            for (String quote : report.quotes(id)) {
+                assertThat(transcript).as("kutipan untuk " + id).contains(quote);
+                quotes++;
+            }
+        }
+        assertThat(quotes).as("laporan punya bukti").isGreaterThan(5);
+    }
+
+    @Test
+    @DisplayName("Jawaban diwarnai per bagian STAR, dan bagian yang hilang disebutkan")
+    void starColors() {
+        open("/laporan/contoh");
+        new ReportPage(driver).waitLoaded();
+        for (String part : new String[] {"situation", "task", "action", "result"}) {
+            assertThat(driver.findElements(By.cssSelector("mark[data-star='" + part + "']"))).as(part).isNotEmpty();
+        }
+        assertThat(driver.findElements(ReportPage.testId("star-missing"))).isNotEmpty();
+        assertThat(driver.findElement(ReportPage.testId("report-plan")).getText()).contains("disagreements");
+    }
+
+    @Test
+    @DisplayName("Laporan sesi yang belum selesai mengarahkan kembali ke sesinya")
+    void reportOfUnfinishedSession() {
+        String id = AppState.seedSession(driver, "screening", "Analyst", "friendly");
+        open("/laporan/" + id);
+        wait.until(d -> !d.findElements(ReportPage.testId("report-not-ended")).isEmpty());
+        assertThat(driver.findElement(By.cssSelector("main a[href='/sesi/" + id + "']")).isDisplayed()).isTrue();
     }
 
     @Test

@@ -196,10 +196,17 @@ class NaiveUserJourneyTest extends BaseTest {
         var report = new RoomPage(driver).waitLoaded().waitForMyTurn().openEndDialog().confirmEnd().waitLoaded();
         report.openDelete();
         report.confirmDelete();
-        // Hapus memakai replace, jadi Back membawa ke ruang interview sesi itu, yang harus menyatakan sesi tidak ada.
+        new WebDriverWait(driver, Duration.ofSeconds(10)).until(d -> !d.getCurrentUrl().contains(id));
+        assertThat(AppState.session(driver, id)).as("sesi hilang dari server").isNull();
+        // Ruang dan laporan saling mengganti di riwayat browser, jadi Back tidak boleh sampai ke sesi itu.
         driver.navigate().back();
-        new WebDriverWait(driver, Duration.ofSeconds(10)).until(d ->
-                !d.findElements(By.cssSelector("[data-testid='room-not-found'],[data-testid='report-not-found']")).isEmpty());
+        assertThat(driver.getCurrentUrl()).doesNotContain(id);
+        // Alamat lama yang dibuka langsung pun harus menyatakan sesi tidak ada.
+        for (String path : new String[] {"/sesi/", "/laporan/"}) {
+            open(path + id);
+            new WebDriverWait(driver, Duration.ofSeconds(10)).until(d ->
+                    !d.findElements(By.cssSelector("[data-testid='room-not-found'],[data-testid='report-not-found']")).isEmpty());
+        }
         assertThat(driver.findElements(By.cssSelector("[data-testid='report-score']"))).isEmpty();
     }
 }

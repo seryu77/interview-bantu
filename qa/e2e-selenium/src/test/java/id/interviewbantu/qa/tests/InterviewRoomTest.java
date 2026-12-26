@@ -116,7 +116,10 @@ class InterviewRoomTest extends BaseTest {
         room.answer("No, I don't have any questions. Thank you.");
         ReportPage report = room.waitForReport().waitLoaded();
         assertThat(report.score()).isBetween(1, 100);
-        assertThat(report.dimensionIds()).contains("A2", "A3", "D2");
+        assertThat(report.dimensionIds()).contains("A1", "A2", "A3");
+        // Jawaban diketik: kata pengisi, tempo, dan durasi tidak boleh dinilai karena tidak ada suaranya.
+        assertThat(report.dimensionIds()).doesNotContain("D2", "D3", "D4");
+        assertThat(report.isVisible("unscored")).isTrue();
         report.toggleTranscript();
         assertThat(report.transcriptItems()).isEqualTo(AppState.session(driver, id).get("turns").size());
         assertThat(AppState.session(driver, id).get("endedAt")).isNotNull();
@@ -126,6 +129,21 @@ class InterviewRoomTest extends BaseTest {
     @DisplayName("Sesi yang tidak ada menampilkan pesan dan tombol buat sesi baru")
     void unknownSession() {
         open("/sesi/tidak-ada-sesi-ini");
-        assertThat(driver.findElement(By.cssSelector("[data-testid='room-not-found']")).isDisplayed()).isTrue();
+        wait.until(d -> !d.findElements(By.cssSelector("[data-testid='room-not-found']")).isEmpty());
+    }
+
+    @Test
+    @DisplayName("Balasan server hilang di jalan: kirim ulang tidak mencatat jawaban dua kali")
+    void lostResponseIsResentOnce() {
+        RoomPage room = room("screening", "friendly").waitForMyTurn();
+        String id = AppState.sessionIdFromUrl(driver);
+        AppState.loseResponses(driver);
+        room.typeAnswer("I am a final year student and I like working with data and people.").send();
+        wait.until(d -> room.isVisible("room-offline"));
+        AppState.restoreConnection(driver);
+        driver.findElement(RoomPage.testId("room-retry")).click();
+        room.waitForMyTurn();
+        assertThat(AppState.countTurns(driver, id, "user")).isEqualTo(1);
+        assertThat(AppState.countTurns(driver, id, "ai")).isEqualTo(2);
     }
 }

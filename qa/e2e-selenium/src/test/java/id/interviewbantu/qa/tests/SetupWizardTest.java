@@ -103,4 +103,34 @@ class SetupWizardTest extends BaseTest {
         assertNoJsErrors();
         assertThat(page.step()).isEqualTo(3);
     }
+
+    @Test
+    @DisplayName("Dengan lowongan, wizard menampilkan rencana dulu sebelum masuk ruang interview")
+    void jobPostShowsPlanFirst() {
+        SetupPage page = setup().selectType("behavioral").nextExpecting(2).role("Data Analyst")
+                .jd("Data Analyst. You will build dashboards in SQL, explain findings to non technical teams, and own weekly reporting.");
+        page.nextExpecting(3).consent(true).nextExpecting(4);
+        driver.findElement(SetupPage.testId("setup-enter")).click();
+        wait.until(d -> page.isVisible("plan-job") || page.isVisible("plan-standard"));
+        driver.findElement(SetupPage.testId("plan-back")).click();
+        wait.until(d -> page.isVisible("setup-enter"));
+        driver.findElement(SetupPage.testId("setup-enter")).click();
+        wait.until(d -> page.isVisible("plan-enter"));
+        driver.findElement(SetupPage.testId("plan-enter")).click();
+        page.waitForPath("/sesi/");
+        assertNoJsErrors();
+    }
+
+    @Test
+    @DisplayName("Server mati saat masuk: pesan muncul, isian tetap ada, dan bisa dicoba lagi")
+    void serverDownKeepsForm() {
+        SetupPage page = setup().selectType("screening").nextExpecting(2).role("UX Writer").nextExpecting(3).consent(true).nextExpecting(4);
+        AppState.cutConnection(driver);
+        driver.findElement(SetupPage.testId("setup-enter")).click();
+        wait.until(d -> page.isVisible("create-error"));
+        assertThat(page.step()).isEqualTo(4);
+        assertThat(driver.findElement(org.openqa.selenium.By.tagName("main")).getText()).contains("UX Writer");
+        AppState.restoreConnection(driver);
+        page.enterRoom().waitLoaded();
+    }
 }

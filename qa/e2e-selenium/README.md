@@ -20,7 +20,7 @@ Driver browser (geckodriver atau chromedriver) diunduh otomatis oleh Selenium Ma
 
 ```
 src/test/java/id/interviewbantu/qa/
-  support/    konfigurasi, pembuat browser, penangkap error JS, akses localStorage, screenshot saat gagal
+  support/    konfigurasi, pembuat browser, penangkap error JS, akses sesi lewat API, screenshot saat gagal
   pages/      Page Object: LandingPage, SetupPage, RoomPage, ReportPage
   explorer/   NaiveUserExplorer (klik acak semua tombol) dan penulis laporan eksplorasi
   tests/      kelas tes browser
@@ -33,11 +33,11 @@ src/test/resources/schemas/  kontrak JSON respons API
 | `LandingPageTest` | Hero, CTA, menu, kartu tipe, FAQ, ganti bahasa, menu HP |
 | `SetupWizardTest` | Validasi tiap langkah, tombol kembali, tombol Ubah, radio, tes perangkat |
 | `InterviewRoomTest` | Alur menghubungkan, jawaban kosong, follow-up, Ctrl+Enter, tombol kontrol, akhiri sesi, interview penuh sampai laporan |
-| `ReportPageTest` | Laporan contoh, cetak, hapus sesi, laporan yang tidak ada |
+| `ReportPageTest` | Laporan contoh, kutipan bukti ada di transkrip, warna STAR, cetak, hapus sesi, laporan yang tidak ada |
 | `NaiveUserJourneyTest` | Cerita pengguna awam: spam tombol, input aneh, ganti bahasa di tengah jalan, double click, refresh, Back/Forward, Escape, klik di luar dialog, URL acak, keyboard saja |
 | `ExploratoryClickAllTest` | Penjelajah mengklik semua tombol di setiap halaman dalam urutan acak |
 
-Tes API (`api/`, 73 tes):
+Tes API (`api/`, 83 tes):
 
 | Kelas tes | Isi |
 |---|---|
@@ -61,7 +61,11 @@ Tes browser dan tes API dipisah dengan tag JUnit. Dari root repo:
 
 ### Tes browser
 
-1. Jalankan web app di terminal lain:
+1. Jalankan API khusus tes dan web app, masing-masing di terminal sendiri:
+
+```bash
+pnpm qa:api-server
+```
 
 ```bash
 pnpm dev:web

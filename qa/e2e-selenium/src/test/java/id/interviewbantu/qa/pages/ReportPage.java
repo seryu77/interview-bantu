@@ -38,6 +38,18 @@ public class ReportPage extends BasePage {
                 .toList();
     }
 
+    public void openDimension(String id) {
+        if (!"true".equals(visible("toggle-" + id).getAttribute("aria-expanded"))) click("toggle-" + id);
+        visible("evidence-" + id);
+    }
+
+    /** Teks kutipan bukti di satu dimensi yang sedang terbuka, tanpa tanda kutip. */
+    public List<String> quotes(String id) {
+        return driver.findElements(By.cssSelector("[data-testid='evidence-" + id + "'] q")).stream()
+                .map(e -> e.getAttribute("textContent").trim())
+                .toList();
+    }
+
     public void toggleTranscript() {
         click("toggle-transcript");
     }
