@@ -17,5 +17,10 @@ final class Answers {
                     + "talked to the client a lot and the team changed the plan together and the team "
                     + "worked on the weekend as well until the project was accepted by the client.";
 
+    /** Ada situasi dan tindakan, tapi berhenti di "diskusi", jadi hasilnya belum diketahui. */
+    static final String MIXED_NO_RESULT =
+            "Jadi waktu itu aku ikut hackathon, terus tiba-tiba backend server kita down dua jam sebelum demo. "
+                    + "Aku diskusi sama tim about the problem.";
+
     static final String SHORT = "It went fine.";
 }

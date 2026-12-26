@@ -86,16 +86,21 @@ class InterviewFlowApiTest extends ApiTestBase {
     }
 
     @Test
-    @DisplayName("Jawaban inti yang terlalu pendek digali tepat satu kali, lalu interview lanjut")
-    void shortAnswerProbedOnce() {
+    @DisplayName("Jawaban inti yang kurang digali paling banyak dua kali, tentang bagian yang berbeda")
+    void thinAnswerProbedTwiceAtMost() {
         String id = atFirstCoreQuestion("friendly");
-        JsonPath probe = api.answer(id, Answers.SHORT).jsonPath();
-        assertThat(probe.getBoolean("ai[0].probe")).isTrue();
-        assertThat(probe.getString("ai[0].text")).contains("specific example");
-        int q = probe.getInt("ai[0].question_index");
+        JsonPath first = api.answer(id, Answers.SHORT).jsonPath();
+        assertThat(first.getBoolean("ai[0].probe")).isTrue();
+        assertThat(first.getString("ai[0].text")).contains("specific example");
+        int q = first.getInt("ai[0].question_index");
+
+        JsonPath second = api.answer(id, Answers.SHORT).jsonPath();
+        assertThat(second.getBoolean("ai[0].probe")).isTrue();
+        assertThat(second.getInt("ai[0].question_index")).isEqualTo(q);
+        assertThat(second.getString("ai[0].text")).isNotEqualTo(first.getString("ai[0].text"));
 
         JsonPath next = api.answer(id, Answers.SHORT).jsonPath();
-        assertThat(next.getBoolean("ai[0].probe")).as("tidak boleh digali dua kali").isFalse();
+        assertThat(next.getBoolean("ai[0].probe")).as("tidak boleh digali tiga kali").isFalse();
         assertThat(next.getInt("ai[0].question_index")).isEqualTo(q + 1);
     }
 
@@ -105,18 +110,25 @@ class InterviewFlowApiTest extends ApiTestBase {
         String id = atFirstCoreQuestion("friendly");
         api.answer(id, Answers.TEAM_ONLY).then()
                 .body("ai[0].probe", equalTo(true))
-                .body("ai[0].text", containsString("What did you personally do?"));
+                .body("ai[0].text", containsString("Which part did you do yourself?"));
     }
 
     @Test
-    @DisplayName("Behavioral: cerita tanpa hasil berangka ditanya hasilnya")
-    void noNumberAsksForResult() {
-        String id = atFirstCoreQuestion("firm");
-        String noNumbers = "During that project I decided to call the client myself and I set up a short weekly "
-                + "meeting so that everyone knew the plan, and I wrote the notes after every meeting for the team.";
-        api.answer(id, noNumbers).then()
+    @DisplayName("Behavioral: hanya 'diskusi sama tim' tanpa hasil, campuran Indonesia dan Inggris, ditanya hasilnya")
+    void discussionWithoutResultAsksForResult() {
+        String id = atFirstCoreQuestion("friendly");
+        api.answer(id, Answers.MIXED_NO_RESULT).then()
                 .body("ai[0].probe", equalTo(true))
-                .body("ai[0].text", containsString("Give me a number"));
+                .body("ai[0].text", containsString("How did it turn out?"));
+        api.answer(id, "Akhirnya server jalan lagi and we finished the demo.").then()
+                .body("ai[0].probe", equalTo(false));
+    }
+
+    @Test
+    @DisplayName("Kandidat yang tidak punya contohnya tidak didesak")
+    void candidateWithoutExampleIsNotPushed() {
+        String id = atFirstCoreQuestion("friendly");
+        api.answer(id, "I don't remember a situation like that.").then().body("ai[0].probe", equalTo(false));
     }
 
     @Test

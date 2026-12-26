@@ -43,7 +43,7 @@ Tes API (`api/`, 83 tes):
 |---|---|
 | `HealthAndCorsApiTest` | Health check dan waktu respons, CORS untuk web app dan situs lain, 404 dan 405 |
 | `CreateSessionApiTest` | Kontrak JSON sesi, header Location, nilai default, 12 isian tidak valid, tipe yang belum tersedia, JSON rusak |
-| `InterviewFlowApiTest` | Interview utuh, persona, aturan follow-up (sekali saja, peran pribadi, hasil berangka), pertanyaan kandidat, urutan transkrip |
+| `InterviewFlowApiTest` | Interview utuh, persona, aturan follow-up (paling banyak dua kali, peran pribadi, hasil yang belum disebut), pertanyaan kandidat, urutan transkrip |
 | `SessionLifecycleApiTest` | Urutan langkah yang salah (409), akhiri lebih awal, 404 di semua endpoint, hapus sesi, riwayat, dua jawaban bersamaan |
 | `ReportApiTest` | Kontrak laporan, bobot sama dengan rubrik, bukti dikutip dari transkrip, skor STAR lebih tinggi, WPM, kata pengisi |
 | `AbuseApiTest` | Jawaban kosong dan terlalu panjang, field audio ditolak, prompt injection, emoji dan HTML, id berbahaya, tanpa stack trace |

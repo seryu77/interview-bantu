@@ -14,6 +14,7 @@
     "language",
     "camera",
     "interviewer",
+    "voice",
     "plan",
     "turn_count",
     "ended_early",
@@ -88,6 +89,22 @@
         "model": {
           "type": "string",
           "minLength": 1
+        }
+      }
+    },
+    "voice": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "listen",
+        "speak"
+      ],
+      "properties": {
+        "listen": {
+          "type": "boolean"
+        },
+        "speak": {
+          "type": "boolean"
         }
       }
     },

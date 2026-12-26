@@ -47,7 +47,7 @@ class InterviewRoomTest extends BaseTest {
     }
 
     @Test
-    @DisplayName("Jawaban inti yang terlalu pendek memicu satu pertanyaan lanjutan")
+    @DisplayName("Jawaban yang belum menyebut hasil dikejar dengan pertanyaan tentang hasilnya")
     void shortAnswerGetsFollowUp() {
         RoomPage room = room("behavioral", "friendly");
         String id = AppState.sessionIdFromUrl(driver);
@@ -57,7 +57,7 @@ class InterviewRoomTest extends BaseTest {
         room.waitForMyTurn();
         var turns = AppState.session(driver, id).get("turns");
         String lastAi = turns.get(turns.size() - 1).get("text").asText();
-        assertThat(lastAi).containsIgnoringCase("specific example");
+        assertThat(lastAi).containsIgnoringCase("how did it turn out");
     }
 
     @Test

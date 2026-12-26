@@ -70,7 +70,7 @@ Laporan lengkap per klik: `target/qa-report/exploration.html` (dibuat ulang seti
 
 ## 5. Yang belum dicakup
 
-- Jawaban lewat suara (Web Speech API) hanya ada di Chrome dan Edge. Tes berjalan di Firefox, jadi jalur suara belum dites otomatis. Jalur ketik dites penuh.
+- Jawaban lewat suara belum masuk suite otomatis, karena butuh kunci vendor dan memakai kuota. Hasil cek manualnya ada di bagian 8. Jalur ketik dites penuh.
 - Suara interviewer dimatikan di tes. Gerak mulut avatar memakai jadwal waktu, bukan audio asli.
 - Tes memakai interviewer naskah dan penilai berbasis aturan supaya hasilnya bisa diulang. Interviewer dan evaluator Gemini tidak dites lewat browser.
 - Belum ada uji aksesibilitas otomatis menyeluruh (misalnya axe-core). Yang dites: urutan Tab, link lewati ke konten, label ARIA berubah saat tombol ditekan, Escape menutup dialog.
@@ -78,9 +78,9 @@ Laporan lengkap per klik: `target/qa-report/exploration.html` (dibuat ulang seti
 
 ## 6. Hasil run terakhir
 
-26 Desember 2026, Firefox headless, seed `20260208`. Kelas dijalankan terpisah dan sebagian bersamaan. Kelas yang gagal karena masalah kode tes di bagian 3 diperbaiki lalu diulang utuh, jadi ini gabungan run terakhir tiap kelas, bukan satu run tunggal.
+26 Desember 2026, Firefox headless, seed `20260208`, satu run penuh setelah suara dan follow-up baru dipasang: 66 dari 67 lolos. Yang gagal, `shortAnswerGetsFollowUp`, masih mengharapkan kalimat follow-up lama. Tesnya disesuaikan dengan K-46, lalu kelas `InterviewRoomTest` diulang utuh: 10 dari 10 lolos.
 
-Eksplorasi: 245 klik, 0 BUG, 0 WARNING, 6 INFO. Semua INFO adalah klik yang wajar tanpa perubahan terlihat, misalnya memilih opsi yang sudah terpilih atau memutar suara tes.
+Eksplorasi: 245 klik, 0 BUG, 0 WARNING, 5 INFO. Semua INFO adalah klik yang wajar tanpa perubahan terlihat, misalnya memilih opsi yang sudah terpilih atau memutar suara tes.
 
 ## 7. Tes API (REST Assured)
 
@@ -90,11 +90,11 @@ Objek uji: `services/api` (FastAPI), versi hackathon tanpa auth (K-36). Server t
 |---|---|---|
 | Kesehatan server dan CORS | 5 | lolos |
 | Membuat sesi | 23 | lolos |
-| Alur interview | 14 | lolos |
+| Alur interview | 15 | lolos |
 | Status sesi, hapus, urutan langkah salah | 18 | lolos |
 | Laporan penilaian | 10 | lolos |
 | Isian aneh, privasi, penyalahgunaan | 13 | lolos |
-| **Total** | **83** | **83 lolos, 0 gagal** |
+| **Total** | **84** | **84 lolos, 0 gagal** |
 
 Yang diperiksa, selain status code:
 
@@ -105,7 +105,7 @@ Yang diperiksa, selain status code:
 - **Klik ganda.** Dua jawaban yang dikirim bersamaan tetap memajukan interview satu pertanyaan per jawaban, dan nomor giliran tidak loncat.
 - **Client nakal.** Prompt injection disimpan sebagai data biasa tanpa mengubah alur, id berisi SQL injection menjawab 404, dan error tidak membocorkan stack trace. Log server mencatat 0 respons 500 selama run.
 
-**Uji mutasi.** Untuk memastikan tes benar-benar bisa gagal, aturan "follow-up hanya sekali" sengaja dirusak di kode API, lalu tes dijalankan ulang. Dua tes langsung gagal: `shortAnswerProbedOnce`, dan `betterAnswersScoreHigher` (interview tidak pernah selesai karena terus digali). Setelah kode dipulihkan, semua lolos lagi.
+**Uji mutasi (22 Desember, aturan lama: satu follow-up).** Untuk memastikan tes benar-benar bisa gagal, aturan "follow-up hanya sekali" sengaja dirusak di kode API, lalu tes dijalankan ulang. Dua tes langsung gagal: `shortAnswerProbedOnce`, dan `betterAnswersScoreHigher` (interview tidak pernah selesai karena terus digali). Setelah kode dipulihkan, semua lolos lagi.
 
 **Temuan.** Tes API belum menemukan bug di aplikasi, karena API dan tesnya ditulis bersamaan. Masalah yang ditemukan ada di kode tes:
 
@@ -141,3 +141,15 @@ pnpm test:api
 ```
 
 Detail opsi ada di `README.md`.
+
+## 8. Cek manual jalur suara (26 Desember 2026)
+
+Dijalankan di Chrome dan Firefox headless dengan Deepgram dan ElevenLabs asli. Suara kandidat dibuat dengan TTS, bukan rekaman orang. Token sekali jalan diganti perantara lokal, karena kunci Deepgram saat itu belum berizin Member.
+
+| Skenario | Hasil |
+|---|---|
+| Kalimat campuran Indonesia dan Inggris di Chrome | "hackathon", "roll back", dan "deployment" terbaca benar. Kata pertama tampil setelah 1,4 detik |
+| Cerita berhenti di "diskusi sama tim", Gemini menyala | Interviewer menanyakan apa yang terjadi pada demo setelah itu |
+| Sambungan pertama ke Deepgram macet | Awalnya ucapan selama menunggu hilang (BUG-06). Setelah diperbaiki, ucapan ditahan dan tetap terbaca |
+| Deepgram mati total | Beralih ke pengenal suara browser. Chrome headless tidak mengenali apa pun di sana, jadi hasil teksnya belum terbukti. Tombol "ketik" tetap ada |
+| Firefox | Mode suara aktif dan tersambung. Mikrofon palsunya hanya nada, jadi teksnya belum dites |
