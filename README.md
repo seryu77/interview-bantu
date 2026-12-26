@@ -21,9 +21,9 @@ Status: versi hackathon. Interview Bahasa Inggris berjalan dari wizard sampai la
 ## Stack Saat Ini
 
 - Frontend: React, TypeScript, Vite, Tailwind
-- Backend: FastAPI dan SQLite, satu-satunya sumber alur interview dan penilaian (K-41)
+- Backend: FastAPI dengan SQLite di laptop dan Postgres di Vercel (K-43), satu-satunya sumber alur interview dan penilaian (K-41)
 - AI: Gemini untuk interviewer, rencana dari lowongan, dan evaluator. Tanpa kunci API semuanya tetap jalan dengan naskah dan aturan
-- Deploy demo: Vercel, dua layanan di `vercel.json` (K-42)
+- Deploy demo: Vercel, dua layanan di `vercel.json` (K-42). Isi `IB_DATABASE_URL` di Vercel dengan alamat Transaction pooler Supabase
 
 Target jangka panjang (LiveKit, PostgreSQL, model fine-tune) ada di [System Design](docs/02-SYSTEM-DESIGN.md).
 
