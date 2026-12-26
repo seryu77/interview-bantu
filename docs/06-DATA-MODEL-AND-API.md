@@ -76,7 +76,7 @@ Catatan:
 
 ## 2. REST API versi hackathon (sudah dibangun)
 
-Lingkup K-36: tanpa auth, SQLite lokal (`IB_DB_PATH`), interview berbasis teks lewat REST. Loop suara WebSocket akan memakai alur yang sama. Interviewer `IB_INTERVIEWER=script` (naskah tetap) atau `gemini` (K-33, naskah jadi cadangan bila Gemini gagal). Evaluator sementara berbasis aturan (`demo-rules-v1`), sama dengan evaluator demo di web.
+Lingkup K-36: tanpa auth, SQLite lokal (`IB_DB_PATH`), interview berbasis teks lewat REST. Loop suara WebSocket akan memakai alur yang sama. Interviewer `IB_INTERVIEWER=script` (naskah tetap) atau `gemini` (K-33, naskah jadi cadangan bila Gemini gagal). Evaluator memakai Gemini, dengan aturan (`rules-v2`) sebagai cadangan. Web memakai API ini untuk semua sesi (K-41).
 
 | Method | Path | Fungsi | Error |
 |---|---|---|---|

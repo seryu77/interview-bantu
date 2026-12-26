@@ -2,7 +2,7 @@
 
 Web app untuk latihan wawancara kerja lewat **percakapan suara langsung dengan AI interviewer**, lalu mendapat penilaian berdasarkan matriks HR terstruktur.
 
-Status: tahap perencanaan (belum ada kode).
+Status: versi hackathon. Interview Bahasa Inggris berjalan dari wizard sampai laporan. Loop suara di server (Deepgram, ElevenLabs) belum dibangun: saat ini suara memakai fitur bawaan browser.
 
 ## Dokumen
 
@@ -18,23 +18,25 @@ Status: tahap perencanaan (belum ada kode).
 | 08 | [Roadmap](docs/08-ROADMAP.md) | Fase dan exit criteria |
 | 09 | [Decisions & Open Questions](docs/09-DECISIONS-AND-OPEN-QUESTIONS.md) | Keputusan yang sudah diambil dan yang masih terbuka |
 
-## Ringkasan Stack (usulan)
+## Stack Saat Ini
 
-- Frontend: React + TypeScript + Vite, Tailwind + shadcn/ui
-- Backend: Python FastAPI
-- Realtime voice: LiveKit + LiveKit Agents (STT > LLM > TTS)
-- Database: PostgreSQL, Redis
-- AI: LLM API untuk interviewer live, model open-weight fine-tune (QLoRA) untuk evaluator di serverless GPU
-- Kamera: MediaPipe di browser (video tidak dikirim ke server)
+- Frontend: React, TypeScript, Vite, Tailwind
+- Backend: FastAPI dan SQLite, satu-satunya sumber alur interview dan penilaian (K-41)
+- AI: Gemini untuk interviewer, rencana dari lowongan, dan evaluator. Tanpa kunci API semuanya tetap jalan dengan naskah dan aturan
+- Deploy demo: Vercel, dua layanan di `vercel.json` (K-42)
+
+Target jangka panjang (LiveKit, PostgreSQL, model fine-tune) ada di [System Design](docs/02-SYSTEM-DESIGN.md).
 
 ## Struktur Repo
 
 ```
 apps/web/              React + Vite + Tailwind
 services/api/          FastAPI
-services/voice-agent/  LiveKit Agents worker (kosong, diisi di Fase 0)
-services/evaluator/    Evaluator + report writer (rubrik loader sudah ada)
+services/voice-agent/  Skrip uji latensi suara, belum menjadi server
+services/evaluator/    Evaluator dan penyusun laporan, dipakai API sebagai library
 packages/rubric/       Rubrik versioned (YAML)
+design/                Draf desain dan ruang 3D (Blender)
+qa/e2e-selenium/       Tes browser dan API (Java)
 ml/                    Data, training, evals
 infra/                 docker compose lokal
 docs/                  PRD, System Design, dll
@@ -42,18 +44,17 @@ docs/                  PRD, System Design, dll
 
 ## Menjalankan Lokal
 
-Prasyarat: Node 22 ke atas, pnpm, uv, Docker. Supabase CLI dijalankan lewat `pnpm supabase ...` (tanpa install global).
+Prasyarat: Node 22 ke atas, pnpm, dan uv.
 
 ```bash
-cp .env.example .env
 pnpm install
 uv sync --all-packages
-pnpm infra:up
-pnpm supabase init && pnpm supabase start
 pnpm dev:api    # terminal 1, http://127.0.0.1:8000/docs
 pnpm dev:web    # terminal 2, http://localhost:5173
 ```
 
+Web butuh server API menyala. Untuk memakai Gemini, salin `.env.example` ke `.env`, lalu isi `GEMINI_API_KEY` dan `IB_INTERVIEWER=gemini`.
+
 Cek kualitas: `pnpm typecheck`, `pnpm test:py`, `pnpm lint:py`, `pnpm rubric:check`.
 
-Tes otomatis Java (detail di `qa/e2e-selenium/README.md`): `pnpm test:e2e` untuk tes browser (butuh `pnpm dev:web`), `pnpm test:api` untuk tes API (butuh `pnpm qa:api-server`).
+Tes otomatis Java (detail di `qa/e2e-selenium/README.md`): `pnpm test:e2e` untuk tes browser (butuh `pnpm dev:web` dan `pnpm qa:api-server`), `pnpm test:api` untuk tes API (butuh `pnpm qa:api-server`).
