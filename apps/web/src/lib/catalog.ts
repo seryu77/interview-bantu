@@ -17,6 +17,11 @@ export const INTERVIEW_TYPES: InterviewTypeInfo[] = [
   { id: "final", minutes: 30, available: false, interviewer: "brian" },
 ];
 
+/** Untuk nilai dari luar, misalnya ?tipe= di alamat. */
+export function availableType(id: string | null): InterviewType | null {
+  return INTERVIEW_TYPES.find((t) => t.id === id && t.available)?.id ?? null;
+}
+
 export function typeInfo(id: InterviewType): InterviewTypeInfo {
   return INTERVIEW_TYPES.find((t) => t.id === id) ?? INTERVIEW_TYPES[0];
 }

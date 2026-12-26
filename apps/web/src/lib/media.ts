@@ -110,7 +110,7 @@ type Recognition = {
   continuous: boolean;
   interimResults: boolean;
   onresult: ((e: { resultIndex: number; results: ArrayLike<{ isFinal: boolean; 0: { transcript: string } }> }) => void) | null;
-  onerror: (() => void) | null;
+  onerror: ((e: { error: string }) => void) | null;
   onend: (() => void) | null;
   start: () => void;
   stop: () => void;
@@ -124,22 +124,44 @@ function recognitionCtor(): (new () => Recognition) | undefined {
 
 export const speechRecognitionSupported = () => !!recognitionCtor();
 
+/** Gagal berturut-turut sebanyak ini berarti layanannya memang tidak jalan. */
+const MAX_FAILURES = 5;
+/** Hasil pertama baru datang setelah kata pertama selesai diucapkan. */
+const FIRST_WORD_MS = 500;
+
 /** Mendengarkan selama `active`. finalText berisi kalimat yang sudah pasti, interim yang masih berubah. */
 export function useSpeechToText(active: boolean, lang = "en-US") {
   const [finalText, setFinalText] = useState("");
   const [interim, setInterim] = useState("");
-  const startedAt = useRef<number | null>(null);
+  const [failed, setFailed] = useState(false);
+  const heard = useRef<{ first: number; last: number } | null>(null);
 
   useEffect(() => {
     const Ctor = recognitionCtor();
     if (!active || !Ctor) return;
     let stopped = false;
+    let failures = 0;
+    let timer = 0;
     const rec = new Ctor();
     rec.lang = lang;
     rec.continuous = true;
     rec.interimResults = true;
-    startedAt.current = performance.now();
+    const start = () => {
+      try {
+        rec.start();
+      } catch {
+        /* sudah berjalan */
+      }
+    };
+    const giveUp = () => {
+      stopped = true;
+      setFailed(true);
+    };
     rec.onresult = (e) => {
+      if (stopped) return;
+      failures = 0;
+      const now = performance.now();
+      heard.current = { first: heard.current?.first ?? now - FIRST_WORD_MS, last: now };
       let fin = "";
       let tmp = "";
       for (let i = e.resultIndex; i < e.results.length; i++) {
@@ -150,33 +172,33 @@ export function useSpeechToText(active: boolean, lang = "en-US") {
       if (fin) setFinalText((p) => (p ? `${p} ${fin.trim()}` : fin.trim()));
       setInterim(tmp);
     };
-    rec.onerror = () => undefined;
-    // Chrome menghentikan sesi setelah hening. Mulai lagi selama masih aktif.
-    rec.onend = () => {
-      if (!stopped) {
-        try {
-          rec.start();
-        } catch {
-          /* sudah berjalan */
-        }
-      }
+    rec.onerror = (e) => {
+      if (stopped) return;
+      if (["not-allowed", "service-not-allowed", "audio-capture", "language-not-supported"].includes(e.error)) giveUp();
+      else if (e.error !== "no-speech" && e.error !== "aborted") failures += 1;
     };
-    try {
-      rec.start();
-    } catch {
-      /* diabaikan */
-    }
+    // Chrome menghentikan sesi setelah hening. Mulai lagi selama masih aktif, makin jarang kalau terus gagal.
+    rec.onend = () => {
+      if (stopped) return;
+      if (failures >= MAX_FAILURES) giveUp();
+      else timer = window.setTimeout(start, failures ? 300 * 2 ** failures : 80);
+    };
+    start();
     return () => {
       stopped = true;
+      clearTimeout(timer);
       rec.abort();
     };
   }, [active, lang]);
 
-  const reset = () => {
-    setFinalText("");
+  /** Mulai jawaban baru, atau lanjutkan dari teks yang sudah diketik. */
+  const reset = (text = "") => {
+    setFinalText(text);
     setInterim("");
-    startedAt.current = performance.now();
+    heard.current = null;
   };
+  /** Lama bicara, dari kata pertama sampai kata terakhir. Waktu berpikir sebelum bicara tidak ikut. */
+  const spokenMs = () => (heard.current ? Math.round(heard.current.last - heard.current.first) : undefined);
 
-  return { finalText, interim, reset, startedAt };
+  return { finalText, interim, text: `${finalText} ${interim}`.trim(), failed, reset, spokenMs };
 }

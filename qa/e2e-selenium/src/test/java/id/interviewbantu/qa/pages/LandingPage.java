@@ -14,6 +14,19 @@ public class LandingPage extends BasePage {
         return this;
     }
 
+    /** Tahap adegan pembuka: door, film, atau seated. */
+    public String introStage() {
+        return driver.findElement(By.cssSelector("[data-testid='hero']")).getAttribute("data-stage");
+    }
+
+    public void skipIntro() {
+        click("intro-skip");
+    }
+
+    public void replayIntro() {
+        click("intro-replay");
+    }
+
     public String heroTitle() {
         return visible(By.cssSelector("h1")).getText().replaceAll("\\s+", " ").trim();
     }

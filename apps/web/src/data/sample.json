@@ -1,0 +1,1944 @@
+{
+ "session": {
+  "id": "contoh",
+  "status": "completed",
+  "type": "behavioral",
+  "role": "Product Manager Intern",
+  "jd": "Product Manager Intern. You will turn user feedback into features for our mobile app. You work with design and engineering and resolve disagreements early. You use data to show the impact of your work, and you present your findings to the product team every two weeks.",
+  "level": "junior",
+  "persona": "friendly",
+  "language": "en",
+  "camera": false,
+  "interviewer": {
+   "name": "Gembul",
+   "voice_id": "hpp4J3VqNfWAUOO0d1Us",
+   "model": "gemini:gemini-3.5-flash-lite"
+  },
+  "plan": {
+   "questions": 7,
+   "minutes": 25,
+   "source": "job_description",
+   "reason": null,
+   "competencies": [
+    {
+     "id": "c1",
+     "name": "Conflict resolution",
+     "job_quote": "resolve disagreements early"
+    },
+    {
+     "id": "c2",
+     "name": "Data analysis",
+     "job_quote": "use data to show the impact of your work"
+    },
+    {
+     "id": "c3",
+     "name": "User feedback analysis",
+     "job_quote": "turn user feedback into features"
+    },
+    {
+     "id": "c4",
+     "name": "Presentation skills",
+     "job_quote": "present your findings to the product team"
+    }
+   ],
+   "items": []
+  },
+  "turn_count": 22,
+  "ended_early": false,
+  "error": null,
+  "created_at": 1798096549634,
+  "started_at": 1798096549636,
+  "ended_at": 1798096563288
+ },
+ "turns": [
+  {
+   "seq": 0,
+   "speaker": "ai",
+   "kind": "ask",
+   "text": "Hi, I'm Gembul. Thanks for joining today. We'll talk for a few minutes about your background and the Product Manager Intern position. Take your time with each answer. To start, could you tell me a little about yourself?",
+   "phase": "intro",
+   "question_index": 0,
+   "probe": false,
+   "writer": "script-v1",
+   "turn_id": null,
+   "input_mode": null,
+   "duration_ms": null,
+   "at": 1798096549637
+  },
+  {
+   "seq": 1,
+   "speaker": "user",
+   "kind": "answer",
+   "text": "Sure. I'm a final-year information systems student. Last semester I led a team of four to build a booking app for our campus sports hall, and um, I enjoy the part where I talk to users and turn their problems into features.",
+   "phase": "intro",
+   "question_index": 0,
+   "probe": false,
+   "writer": null,
+   "turn_id": null,
+   "input_mode": "voice",
+   "duration_ms": 18666,
+   "at": 1798096550242
+  },
+  {
+   "seq": 2,
+   "speaker": "ai",
+   "kind": "ask",
+   "text": "So you built a booking app for the campus sports hall. What kind of project or work have you enjoyed the most so far?",
+   "phase": "warmup",
+   "question_index": 1,
+   "probe": false,
+   "writer": "gemini:gemini-3.5-flash-lite",
+   "turn_id": null,
+   "input_mode": null,
+   "duration_ms": null,
+   "at": 1798096550242
+  },
+  {
+   "seq": 3,
+   "speaker": "user",
+   "kind": "answer",
+   "text": "I'm applying because I liked running user interviews for that booking app. I spoke with 30 students, and it changed what we built, so I want to do that with a real product team.",
+   "phase": "warmup",
+   "question_index": 1,
+   "probe": false,
+   "writer": null,
+   "turn_id": null,
+   "input_mode": "voice",
+   "duration_ms": 15111,
+   "at": 1798096553789
+  },
+  {
+   "seq": 4,
+   "speaker": "ai",
+   "kind": "ask",
+   "text": "So you ran interviews with thirty students for that app. Tell me about a time you disagreed with a teammate or a manager on a product decision. What happened?",
+   "phase": "core",
+   "question_index": 2,
+   "probe": false,
+   "writer": "gemini:gemini-3.5-flash-lite",
+   "turn_id": null,
+   "input_mode": null,
+   "duration_ms": null,
+   "at": 1798096553789
+  },
+  {
+   "seq": 5,
+   "speaker": "user",
+   "kind": "answer",
+   "text": "During the booking app project, our designer wanted to add a social feed, but I thought we had no time. I was responsible for the release plan. I asked for a short meeting and showed him the feedback from 30 students, who mostly asked for faster booking. We agreed to drop the feed, and um, we launched two weeks earlier.",
+   "phase": "core",
+   "question_index": 2,
+   "probe": false,
+   "writer": null,
+   "turn_id": null,
+   "input_mode": "voice",
+   "duration_ms": 26666,
+   "at": 1798096554385
+  },
+  {
+   "seq": 6,
+   "speaker": "ai",
+   "kind": "ask",
+   "text": "Okay, you shared user feedback to address the timeline issue. Tell me about a time you had to analyze complex metrics and finish a report with very little time.",
+   "phase": "core",
+   "question_index": 3,
+   "probe": false,
+   "writer": "gemini:gemini-3.5-flash-lite",
+   "turn_id": null,
+   "input_mode": null,
+   "duration_ms": null,
+   "at": 1798096554388
+  },
+  {
+   "seq": 7,
+   "speaker": "user",
+   "kind": "answer",
+   "text": "Our first release had a lot of late tasks, around nine every sprint. My task was to get the team back on schedule. I set up a shared tracker and a ten minute check-in every morning. In the end we cut late tasks from nine to two in a month. I learned that I should agree on a process at the start.",
+   "phase": "core",
+   "question_index": 3,
+   "probe": false,
+   "writer": null,
+   "turn_id": null,
+   "input_mode": "voice",
+   "duration_ms": 27555,
+   "at": 1798096555289
+  },
+  {
+   "seq": 8,
+   "speaker": "ai",
+   "kind": "probe",
+   "text": "So you set up a shared tracker and daily check-ins. How did it turn out? If you have any numbers, I'd love to hear them.",
+   "phase": "core",
+   "question_index": 3,
+   "probe": true,
+   "writer": "gemini:gemini-3.5-flash-lite",
+   "turn_id": null,
+   "input_mode": null,
+   "duration_ms": null,
+   "at": 1798096555289
+  },
+  {
+   "seq": 9,
+   "speaker": "user",
+   "kind": "answer",
+   "text": "I think I helped with the testing, and um, the page was better after that.",
+   "phase": "core",
+   "question_index": 3,
+   "probe": false,
+   "writer": null,
+   "turn_id": null,
+   "input_mode": "voice",
+   "duration_ms": 6666,
+   "at": 1798096555897
+  },
+  {
+   "seq": 10,
+   "speaker": "ai",
+   "kind": "ask",
+   "text": "Okay, you focused on improving the page through testing. Describe a time you took the initiative to gather user feedback outside your assigned tasks.",
+   "phase": "core",
+   "question_index": 4,
+   "probe": false,
+   "writer": "gemini:gemini-3.5-flash-lite",
+   "turn_id": null,
+   "input_mode": null,
+   "duration_ms": null,
+   "at": 1798096555897
+  },
+  {
+   "seq": 11,
+   "speaker": "user",
+   "kind": "answer",
+   "text": "We had some problems with the payment page. The team worked hard on it and we fixed most of them before the launch, so it went pretty well overall.",
+   "phase": "core",
+   "question_index": 4,
+   "probe": false,
+   "writer": null,
+   "turn_id": null,
+   "input_mode": "voice",
+   "duration_ms": 12888,
+   "at": 1798096557538
+  },
+  {
+   "seq": 12,
+   "speaker": "ai",
+   "kind": "probe",
+   "text": "Okay, you addressed payment page problems before the launch. What did you personally do?",
+   "phase": "core",
+   "question_index": 4,
+   "probe": true,
+   "writer": "gemini:gemini-3.5-flash-lite",
+   "turn_id": null,
+   "input_mode": null,
+   "duration_ms": null,
+   "at": 1798096557538
+  },
+  {
+   "seq": 13,
+   "speaker": "user",
+   "kind": "answer",
+   "text": "I think I helped with the testing, and um, the page was better after that.",
+   "phase": "core",
+   "question_index": 4,
+   "probe": false,
+   "writer": null,
+   "turn_id": null,
+   "input_mode": "voice",
+   "duration_ms": 6666,
+   "at": 1798096558455
+  },
+  {
+   "seq": 14,
+   "speaker": "ai",
+   "kind": "ask",
+   "text": "Okay, you focused on the testing part. Tell me about a time you had to learn a new data presentation tool quickly for a team update.",
+   "phase": "core",
+   "question_index": 5,
+   "probe": false,
+   "writer": "gemini:gemini-3.5-flash-lite",
+   "turn_id": null,
+   "input_mode": null,
+   "duration_ms": null,
+   "at": 1798096558455
+  },
+  {
+   "seq": 15,
+   "speaker": "user",
+   "kind": "answer",
+   "text": "We had some problems with the payment page. The team worked hard on it and we fixed most of them before the launch, so it went pretty well overall.",
+   "phase": "core",
+   "question_index": 5,
+   "probe": false,
+   "writer": null,
+   "turn_id": null,
+   "input_mode": "voice",
+   "duration_ms": 12888,
+   "at": 1798096561379
+  },
+  {
+   "seq": 16,
+   "speaker": "ai",
+   "kind": "probe",
+   "text": "Thank you, let's continue. What did you personally do?",
+   "phase": "core",
+   "question_index": 5,
+   "probe": true,
+   "writer": "gemini:gemini-3.5-flash-lite",
+   "turn_id": null,
+   "input_mode": null,
+   "duration_ms": null,
+   "at": 1798096561379
+  },
+  {
+   "seq": 17,
+   "speaker": "user",
+   "kind": "answer",
+   "text": "I think I helped with the testing, and um, the page was better after that.",
+   "phase": "core",
+   "question_index": 5,
+   "probe": false,
+   "writer": null,
+   "turn_id": null,
+   "input_mode": "voice",
+   "duration_ms": 6666,
+   "at": 1798096563278
+  },
+  {
+   "seq": 18,
+   "speaker": "ai",
+   "kind": "ask",
+   "text": "Okay, you helped with the testing of the page. That's all from my side. Do you have any questions for me?",
+   "phase": "candidate",
+   "question_index": 6,
+   "probe": false,
+   "writer": "gemini:gemini-3.5-flash-lite",
+   "turn_id": null,
+   "input_mode": null,
+   "duration_ms": null,
+   "at": 1798096563278
+  },
+  {
+   "seq": 19,
+   "speaker": "user",
+   "kind": "answer",
+   "text": "Yes, what does success look like for an intern in the first three months?",
+   "phase": "candidate",
+   "question_index": 6,
+   "probe": false,
+   "writer": null,
+   "turn_id": null,
+   "input_mode": "voice",
+   "duration_ms": 6222,
+   "at": 1798096563290
+  },
+  {
+   "seq": 20,
+   "speaker": "ai",
+   "kind": "answer_candidate",
+   "text": "Good question. The team will share the specific details in the next stage. In general, people in a role like this work closely with their manager and get regular feedback in the first months.",
+   "phase": "candidate",
+   "question_index": 6,
+   "probe": false,
+   "writer": "script-v1",
+   "turn_id": null,
+   "input_mode": null,
+   "duration_ms": null,
+   "at": 1798096563291
+  },
+  {
+   "seq": 21,
+   "speaker": "ai",
+   "kind": "close",
+   "text": "Thank you for your time today, I enjoyed our conversation. I'm putting your report together now, and you'll see it in a moment.",
+   "phase": "closing",
+   "question_index": 6,
+   "probe": false,
+   "writer": "script-v1",
+   "turn_id": null,
+   "input_mode": null,
+   "duration_ms": null,
+   "at": 1798096563291
+  }
+ ],
+ "report": {
+  "score": 42,
+  "readiness": "growing",
+  "signal": "no",
+  "coverage": 0.89,
+  "dimensions": [
+   {
+    "id": "A1",
+    "weight": 8.0,
+    "applied_weight": 9.41,
+    "score": 2.0,
+    "na_reason": null,
+    "evidence": [
+     {
+      "text": "Sure. I'm a final-year information systems student.",
+      "start": 0,
+      "end": 51,
+      "question_index": 0
+     },
+     {
+      "text": "Last semester I led a team of four to build a booking app for our campus sports hall, and um, I enjoy the part where I talk to users and turn their problems into features.",
+      "start": 52,
+      "end": 223,
+      "question_index": 0
+     },
+     {
+      "text": "I'm applying because I liked running user interviews for that booking app.",
+      "start": 0,
+      "end": 74,
+      "question_index": 1
+     },
+     {
+      "text": "During the booking app project, our designer wanted to add a social feed, but I thought we had no time.",
+      "start": 0,
+      "end": 103,
+      "question_index": 2
+     },
+     {
+      "text": "Our first release had a lot of late tasks, around nine every sprint.",
+      "start": 0,
+      "end": 68,
+      "question_index": 3
+     },
+     {
+      "text": "My task was to get the team back on schedule.",
+      "start": 69,
+      "end": 114,
+      "question_index": 3
+     },
+     {
+      "text": "We had some problems with the payment page.",
+      "start": 0,
+      "end": 43,
+      "question_index": 4
+     },
+     {
+      "text": "I think I helped with the testing, and um, the page was better after that.",
+      "start": 149,
+      "end": 223,
+      "question_index": 4
+     },
+     {
+      "text": "We had some problems with the payment page.",
+      "start": 0,
+      "end": 43,
+      "question_index": 5
+     },
+     {
+      "text": "I think I helped with the testing, and um, the page was better after that.",
+      "start": 149,
+      "end": 223,
+      "question_index": 5
+     }
+    ],
+    "measurement": null,
+    "rationale": "You mention fixing payment page problems and testing, but you do not actually describe gathering user feedback outside your assigned tasks as asked.",
+    "next_step": "Specifically describe how you proactively sought out user feedback outside of your daily work."
+   },
+   {
+    "id": "A2",
+    "weight": 18.0,
+    "applied_weight": 21.18,
+    "score": 2.5,
+    "na_reason": null,
+    "evidence": [
+     {
+      "text": "During the booking app project, our designer wanted to add a social feed, but I thought we had no time.",
+      "start": 0,
+      "end": 103,
+      "question_index": 2
+     },
+     {
+      "text": "We agreed to drop the feed, and um, we launched two weeks earlier.",
+      "start": 255,
+      "end": 321,
+      "question_index": 2
+     },
+     {
+      "text": "Our first release had a lot of late tasks, around nine every sprint.",
+      "start": 0,
+      "end": 68,
+      "question_index": 3
+     },
+     {
+      "text": "In the end we cut late tasks from nine to two in a month.",
+      "start": 182,
+      "end": 239,
+      "question_index": 3
+     },
+     {
+      "text": "We had some problems with the payment page.",
+      "start": 0,
+      "end": 43,
+      "question_index": 4
+     },
+     {
+      "text": "I think I helped with the testing, and um, the page was better after that.",
+      "start": 149,
+      "end": 223,
+      "question_index": 4
+     },
+     {
+      "text": "We had some problems with the payment page.",
+      "start": 0,
+      "end": 43,
+      "question_index": 5
+     }
+    ],
+    "measurement": null,
+    "rationale": "The answer lacks a clear STAR structure, offering only a vague situation and a very brief mention of testing without a proper result.",
+    "next_step": "Structure your answer by clearly separating the situation, task, your specific actions, and the concrete result."
+   },
+   {
+    "id": "A3",
+    "weight": 18.0,
+    "applied_weight": 21.18,
+    "score": 2.5,
+    "na_reason": null,
+    "evidence": [
+     {
+      "text": "I asked for a short meeting and showed him the feedback from 30 students, who mostly asked for faster booking.",
+      "start": 144,
+      "end": 254,
+      "question_index": 2
+     },
+     {
+      "text": "We agreed to drop the feed, and um, we launched two weeks earlier.",
+      "start": 255,
+      "end": 321,
+      "question_index": 2
+     },
+     {
+      "text": "In the end we cut late tasks from nine to two in a month.",
+      "start": 182,
+      "end": 239,
+      "question_index": 3
+     },
+     {
+      "text": "I think I helped with the testing, and um, the page was better after that.",
+      "start": 149,
+      "end": 223,
+      "question_index": 4
+     },
+     {
+      "text": "I think I helped with the testing, and um, the page was better after that.",
+      "start": 149,
+      "end": 223,
+      "question_index": 5
+     }
+    ],
+    "measurement": null,
+    "rationale": "Your claim is very general and does not specify your personal contribution or provide any measurable data or concrete evidence.",
+    "next_step": "Provide specific details about your personal role and any metrics that show the impact of your work."
+   },
+   {
+    "id": "A5",
+    "weight": 5.0,
+    "applied_weight": 5.88,
+    "score": 2.0,
+    "na_reason": null,
+    "evidence": [
+     {
+      "text": "I set up a shared tracker and a ten minute check-in every morning.",
+      "start": 115,
+      "end": 181,
+      "question_index": 3
+     }
+    ],
+    "measurement": null,
+    "rationale": "You chose a direct action to solve the scheduling problem, but you did not detail how you analyzed the underlying metrics or evaluated options.",
+    "next_step": "Explain how you broke down the problem and evaluated different tracking methods before choosing one."
+   },
+   {
+    "id": "A6",
+    "weight": 8.0,
+    "applied_weight": 9.41,
+    "score": 2.0,
+    "na_reason": null,
+    "evidence": [
+     {
+      "text": "turn their problems into features.",
+      "start": 189,
+      "end": 223,
+      "question_index": 0
+     },
+     {
+      "text": "I was responsible for the release plan. I asked for a short meeting and showed him the feedback from 30 students",
+      "start": 104,
+      "end": 216,
+      "question_index": 2
+     },
+     {
+      "text": "My task was to get the team back on schedule.",
+      "start": 69,
+      "end": 114,
+      "question_index": 3
+     },
+     {
+      "text": "I set up a shared tracker and a ten minute check-in every morning.",
+      "start": 115,
+      "end": 181,
+      "question_index": 3
+     },
+     {
+      "text": "We had some problems with the payment page.",
+      "start": 0,
+      "end": 43,
+      "question_index": 4
+     },
+     {
+      "text": "We had some problems with the payment page.",
+      "start": 0,
+      "end": 43,
+      "question_index": 5
+     }
+    ],
+    "measurement": null,
+    "rationale": "You mention working on a product feature, but you fail to connect your experience to key job requirements like turning feedback into features or using data.",
+    "next_step": "Explicitly link your past project experience to the core requirements listed in the job description, such as analyzing user feedback."
+   },
+   {
+    "id": "A7",
+    "weight": 3.0,
+    "applied_weight": 3.53,
+    "score": 3.0,
+    "na_reason": null,
+    "evidence": [
+     {
+      "text": "I'm applying because I liked running user interviews for that booking app.",
+      "start": 0,
+      "end": 74,
+      "question_index": 1
+     },
+     {
+      "text": "so I want to do that with a real product team.",
+      "start": 131,
+      "end": 177,
+      "question_index": 1
+     }
+    ],
+    "measurement": null,
+    "rationale": "You link your motivation to wanting to perform user interviews within a real product team setting.",
+    "next_step": "Connect your interest in user interviews to the specific mobile app features mentioned in the job description."
+   },
+   {
+    "id": "A8",
+    "weight": 10.0,
+    "applied_weight": 0.0,
+    "score": null,
+    "na_reason": "not_observed",
+    "evidence": [],
+    "measurement": null,
+    "rationale": null,
+    "next_step": null
+   },
+   {
+    "id": "A9",
+    "weight": 12.0,
+    "applied_weight": 14.12,
+    "score": 2.0,
+    "na_reason": null,
+    "evidence": [
+     {
+      "text": "I asked for a short meeting and showed him the feedback from 30 students, who mostly asked for faster booking.",
+      "start": 144,
+      "end": 254,
+      "question_index": 2
+     },
+     {
+      "text": "We agreed to drop the feed",
+      "start": 255,
+      "end": 281,
+      "question_index": 2
+     },
+     {
+      "text": "The team worked hard on it and we fixed most of them before the launch",
+      "start": 44,
+      "end": 114,
+      "question_index": 4
+     }
+    ],
+    "measurement": null,
+    "rationale": "You mention teamwork broadly, but do not demonstrate any proactive initiative or constructive collaboration beyond general group effort.",
+    "next_step": "Highlight a specific moment where you showed leadership or took the initiative to help your team resolve a challenge."
+   },
+   {
+    "id": "D1",
+    "weight": 2.6,
+    "applied_weight": 3.06,
+    "score": 2.5,
+    "na_reason": null,
+    "evidence": [
+     {
+      "text": "Last semester I led a team of four to build a booking app for our campus sports hall, and um, I enjoy the part where I talk to users and turn their problems into features.",
+      "start": 52,
+      "end": 223,
+      "question_index": 0
+     },
+     {
+      "text": "I spoke with 30 students, and it changed what we built, so I want to do that with a real product team.",
+      "start": 75,
+      "end": 177,
+      "question_index": 1
+     },
+     {
+      "text": "We agreed to drop the feed, and um, we launched two weeks earlier.",
+      "start": 255,
+      "end": 321,
+      "question_index": 2
+     },
+     {
+      "text": "I think I helped with the testing, and um, the page was better after that.",
+      "start": 298,
+      "end": 372,
+      "question_index": 3
+     },
+     {
+      "text": "I think I helped with the testing, and um, the page was better after that.",
+      "start": 149,
+      "end": 223,
+      "question_index": 4
+     },
+     {
+      "text": "I think I helped with the testing, and um, the page was better after that.",
+      "start": 149,
+      "end": 223,
+      "question_index": 5
+     }
+    ],
+    "measurement": null,
+    "rationale": "The response contains filler words and lacks concise, structured delivery.",
+    "next_step": "Remove filler words like 'um' and structure your sentences to be direct and concise."
+   },
+   {
+    "id": "D2",
+    "weight": 2.6,
+    "applied_weight": 3.06,
+    "score": 3.5,
+    "na_reason": null,
+    "evidence": [],
+    "measurement": {
+     "metric": "fillers",
+     "value": 2.2,
+     "unit": "per_minute"
+    },
+    "rationale": null,
+    "next_step": null
+   },
+   {
+    "id": "D3",
+    "weight": 2.6,
+    "applied_weight": 3.06,
+    "score": 4.0,
+    "na_reason": null,
+    "evidence": [],
+    "measurement": {
+     "metric": "speaking_pace",
+     "value": 135.0,
+     "unit": "wpm"
+    },
+    "rationale": null,
+    "next_step": null
+   },
+   {
+    "id": "D4",
+    "weight": 2.6,
+    "applied_weight": 3.06,
+    "score": 2.0,
+    "na_reason": null,
+    "evidence": [],
+    "measurement": {
+     "metric": "answer_duration",
+     "value": 22.3,
+     "unit": "seconds"
+    },
+    "rationale": null,
+    "next_step": null
+   },
+   {
+    "id": "D5",
+    "weight": 2.6,
+    "applied_weight": 3.06,
+    "score": 2.5,
+    "na_reason": null,
+    "evidence": [
+     {
+      "text": "Sure. I'm a final-year information systems student.",
+      "start": 0,
+      "end": 51,
+      "question_index": 0
+     },
+     {
+      "text": "I spoke with 30 students, and it changed what we built, so I want to do that with a real product team.",
+      "start": 75,
+      "end": 177,
+      "question_index": 1
+     },
+     {
+      "text": "During the booking app project, our designer wanted to add a social feed, but I thought we had no time.",
+      "start": 0,
+      "end": 103,
+      "question_index": 2
+     },
+     {
+      "text": "I think I helped with the testing, and um, the page was better after that.",
+      "start": 298,
+      "end": 372,
+      "question_index": 3
+     },
+     {
+      "text": "I think I helped with the testing, and um, the page was better after that.",
+      "start": 149,
+      "end": 223,
+      "question_index": 4
+     },
+     {
+      "text": "I think I helped with the testing, and um, the page was better after that.",
+      "start": 149,
+      "end": 223,
+      "question_index": 5
+     }
+    ],
+    "measurement": null,
+    "rationale": "You start the answer well, but the self-doubt at the end ('I think I helped') lowers your overall linguistic confidence.",
+    "next_step": "State your contributions directly without qualifying phrases like 'I think I helped'."
+   },
+   {
+    "id": "N1",
+    "weight": 1.67,
+    "applied_weight": 0.0,
+    "score": null,
+    "na_reason": "not_measured",
+    "evidence": [],
+    "measurement": null,
+    "rationale": null,
+    "next_step": null
+   },
+   {
+    "id": "N2",
+    "weight": 1.67,
+    "applied_weight": 0.0,
+    "score": null,
+    "na_reason": "not_measured",
+    "evidence": [],
+    "measurement": null,
+    "rationale": null,
+    "next_step": null
+   },
+   {
+    "id": "N3",
+    "weight": 1.67,
+    "applied_weight": 0.0,
+    "score": null,
+    "na_reason": "not_measured",
+    "evidence": [],
+    "measurement": null,
+    "rationale": null,
+    "next_step": null
+   }
+  ],
+  "strengths": [
+   "D3",
+   "D2"
+  ],
+  "improve": [
+   "A9",
+   "A1"
+  ],
+  "answers": 7,
+  "answer_details": [
+   {
+    "question_id": "intro",
+    "question_index": 0,
+    "phase": "intro",
+    "question": "Could you tell me a little about yourself?",
+    "competency": null,
+    "text": "Sure. I'm a final-year information systems student. Last semester I led a team of four to build a booking app for our campus sports hall, and um, I enjoy the part where I talk to users and turn their problems into features.",
+    "parts": [
+     {
+      "seq": 1,
+      "start": 0,
+      "end": 223,
+      "follow_up": null
+     }
+    ],
+    "kind": "genuine",
+    "scores": [
+     {
+      "dimension": "A1",
+      "score": 3,
+      "na_reason": null,
+      "quotes": [
+       {
+        "text": "Sure. I'm a final-year information systems student.",
+        "start": 0,
+        "end": 51
+       },
+       {
+        "text": "Last semester I led a team of four to build a booking app for our campus sports hall, and um, I enjoy the part where I talk to users and turn their problems into features.",
+        "start": 52,
+        "end": 223
+       }
+      ],
+      "measurement": null,
+      "rationale": "You directly addressed the request for an introduction by sharing your background and relevant product experience.",
+      "next_step": "Add a brief summary at the beginning outlining your core strengths before diving into your background."
+     },
+     {
+      "dimension": "A6",
+      "score": 2,
+      "na_reason": null,
+      "quotes": [
+       {
+        "text": "turn their problems into features.",
+        "start": 189,
+        "end": 223
+       }
+      ],
+      "measurement": null,
+      "rationale": "You connected your experience to the core requirement of turning user problems into features, aligning well with the internship description.",
+      "next_step": "Mention how you also worked with cross-functional teams or used data, to cover more key requirements from the job description."
+     },
+     {
+      "dimension": "D1",
+      "score": 3,
+      "na_reason": null,
+      "quotes": [
+       {
+        "text": "Last semester I led a team of four to build a booking app for our campus sports hall, and um, I enjoy the part where I talk to users and turn their problems into features.",
+        "start": 52,
+        "end": 223
+       }
+      ],
+      "measurement": null,
+      "rationale": "Your answer is clear and gets straight to the point, though it includes a slight filler word.",
+      "next_step": "Structure your introduction with a clear opening roadmap to make it even more concise."
+     },
+     {
+      "dimension": "D5",
+      "score": 4,
+      "na_reason": null,
+      "quotes": [
+       {
+        "text": "Sure. I'm a final-year information systems student.",
+        "start": 0,
+        "end": 51
+       }
+      ],
+      "measurement": null,
+      "rationale": "You speak with good professional assertiveness and introduce yourself without self-doubt.",
+      "next_step": "Maintain this steady level of confidence while structuring your future answers."
+     },
+     {
+      "dimension": "D2",
+      "score": 3,
+      "na_reason": null,
+      "quotes": [],
+      "measurement": {
+       "metric": "fillers",
+       "value": 3.2,
+       "unit": "per_minute"
+      },
+      "rationale": null,
+      "next_step": null
+     },
+     {
+      "dimension": "D3",
+      "score": 4,
+      "na_reason": null,
+      "quotes": [],
+      "measurement": {
+       "metric": "speaking_pace",
+       "value": 135.0,
+       "unit": "wpm"
+      },
+      "rationale": null,
+      "next_step": null
+     },
+     {
+      "dimension": "D4",
+      "score": 2,
+      "na_reason": null,
+      "quotes": [],
+      "measurement": {
+       "metric": "answer_duration",
+       "value": 18.7,
+       "unit": "seconds"
+      },
+      "rationale": null,
+      "next_step": null
+     }
+    ],
+    "star": [
+     {
+      "label": "situation",
+      "start": 52,
+      "end": 136
+     },
+     {
+      "label": "action",
+      "start": 146,
+      "end": 223
+     }
+    ],
+    "improvement": "Include a specific example of how you used data or collaborated with engineers to strengthen your alignment with the product manager role.",
+    "rewrite": "I am a final-year information systems student. Last semester, I led a team of [number] to build a booking app for our campus sports hall, where I talked to users and turned their problems into features."
+   },
+   {
+    "question_id": "warmup",
+    "question_index": 1,
+    "phase": "warmup",
+    "question": "What kind of project or work have you enjoyed the most so far?",
+    "competency": null,
+    "text": "I'm applying because I liked running user interviews for that booking app. I spoke with 30 students, and it changed what we built, so I want to do that with a real product team.",
+    "parts": [
+     {
+      "seq": 3,
+      "start": 0,
+      "end": 177,
+      "follow_up": null
+     }
+    ],
+    "kind": "genuine",
+    "scores": [
+     {
+      "dimension": "A1",
+      "score": 3,
+      "na_reason": null,
+      "quotes": [
+       {
+        "text": "I'm applying because I liked running user interviews for that booking app.",
+        "start": 0,
+        "end": 74
+       }
+      ],
+      "measurement": null,
+      "rationale": "You directly answer what work you enjoyed the most by pointing to user interviews for a booking app.",
+      "next_step": "Directly state the core enjoyment first and immediately link it to the specific needs of the target role."
+     },
+     {
+      "dimension": "A7",
+      "score": 3,
+      "na_reason": null,
+      "quotes": [
+       {
+        "text": "I'm applying because I liked running user interviews for that booking app.",
+        "start": 0,
+        "end": 74
+       },
+       {
+        "text": "so I want to do that with a real product team.",
+        "start": 131,
+        "end": 177
+       }
+      ],
+      "measurement": null,
+      "rationale": "You link your motivation to wanting to perform user interviews within a real product team setting.",
+      "next_step": "Connect your interest in user interviews to the specific mobile app features mentioned in the job description."
+     },
+     {
+      "dimension": "D1",
+      "score": 3,
+      "na_reason": null,
+      "quotes": [
+       {
+        "text": "I spoke with 30 students, and it changed what we built, so I want to do that with a real product team.",
+        "start": 75,
+        "end": 177
+       }
+      ],
+      "measurement": null,
+      "rationale": "Your response is clear, concise, and gets straight to the point without unnecessary fluff.",
+      "next_step": "Start with an opening summary statement such as outlining your two favorite aspects before diving into the details."
+     },
+     {
+      "dimension": "D5",
+      "score": 4,
+      "na_reason": null,
+      "quotes": [
+       {
+        "text": "I spoke with 30 students, and it changed what we built, so I want to do that with a real product team.",
+        "start": 75,
+        "end": 177
+       }
+      ],
+      "measurement": null,
+      "rationale": "You speak with assurance about your past project experience and what you want to achieve next.",
+      "next_step": "Maintain this confident and straightforward tone across all your interview responses."
+     },
+     {
+      "dimension": "D2",
+      "score": 4,
+      "na_reason": null,
+      "quotes": [],
+      "measurement": {
+       "metric": "fillers",
+       "value": 0.0,
+       "unit": "per_minute"
+      },
+      "rationale": null,
+      "next_step": null
+     },
+     {
+      "dimension": "D3",
+      "score": 4,
+      "na_reason": null,
+      "quotes": [],
+      "measurement": {
+       "metric": "speaking_pace",
+       "value": 135.0,
+       "unit": "wpm"
+      },
+      "rationale": null,
+      "next_step": null
+     },
+     {
+      "dimension": "D4",
+      "score": 2,
+      "na_reason": null,
+      "quotes": [],
+      "measurement": {
+       "metric": "answer_duration",
+       "value": 15.1,
+       "unit": "seconds"
+      },
+      "rationale": null,
+      "next_step": null
+     }
+    ],
+    "star": [
+     {
+      "label": "situation",
+      "start": 29,
+      "end": 74
+     },
+     {
+      "label": "action",
+      "start": 75,
+      "end": 100
+     },
+     {
+      "label": "result",
+      "start": 101,
+      "end": 130
+     }
+    ],
+    "improvement": "Connect your enjoyment of user interviews directly to turning feedback into mobile app features as mentioned in the job description.",
+    "rewrite": "I enjoyed running user interviews for that booking app the most. I spoke with 30 students, and it changed what we built, so I want to do that with a real product team."
+   },
+   {
+    "question_id": "c1_conflict",
+    "question_index": 2,
+    "phase": "core",
+    "question": "Tell me about a time you disagreed with a teammate or a manager on a product decision. What happened?",
+    "competency": "Conflict resolution",
+    "text": "During the booking app project, our designer wanted to add a social feed, but I thought we had no time. I was responsible for the release plan. I asked for a short meeting and showed him the feedback from 30 students, who mostly asked for faster booking. We agreed to drop the feed, and um, we launched two weeks earlier.",
+    "parts": [
+     {
+      "seq": 5,
+      "start": 0,
+      "end": 321,
+      "follow_up": null
+     }
+    ],
+    "kind": "genuine",
+    "scores": [
+     {
+      "dimension": "A1",
+      "score": 3,
+      "na_reason": null,
+      "quotes": [
+       {
+        "text": "During the booking app project, our designer wanted to add a social feed, but I thought we had no time.",
+        "start": 0,
+        "end": 103
+       }
+      ],
+      "measurement": null,
+      "rationale": "You directly addressed the question by sharing a specific disagreement with a teammate about a product feature.",
+      "next_step": "Explicitly connect how resolving this disagreement relates to the core requirements of the role."
+     },
+     {
+      "dimension": "A2",
+      "score": 3,
+      "na_reason": null,
+      "quotes": [
+       {
+        "text": "During the booking app project, our designer wanted to add a social feed, but I thought we had no time.",
+        "start": 0,
+        "end": 103
+       },
+       {
+        "text": "We agreed to drop the feed, and um, we launched two weeks earlier.",
+        "start": 255,
+        "end": 321
+       }
+      ],
+      "measurement": null,
+      "rationale": "You followed a clear STAR format covering the situation, task, action, and result.",
+      "next_step": "Add a reflection at the end about what you learned from the experience to reach a score of 4."
+     },
+     {
+      "dimension": "A3",
+      "score": 4,
+      "na_reason": null,
+      "quotes": [
+       {
+        "text": "I asked for a short meeting and showed him the feedback from 30 students, who mostly asked for faster booking.",
+        "start": 144,
+        "end": 254
+       },
+       {
+        "text": "We agreed to drop the feed, and um, we launched two weeks earlier.",
+        "start": 255,
+        "end": 321
+       }
+      ],
+      "measurement": null,
+      "rationale": "You provided a specific example highlighting your personal actions and included concrete metrics.",
+      "next_step": "Maintain this level of specific evidence and measurable outcomes in all your behavioral answers."
+     },
+     {
+      "dimension": "A6",
+      "score": 3,
+      "na_reason": null,
+      "quotes": [
+       {
+        "text": "I was responsible for the release plan. I asked for a short meeting and showed him the feedback from 30 students",
+        "start": 104,
+        "end": 216
+       }
+      ],
+      "measurement": null,
+      "rationale": "You showed how you worked with design, used user feedback, and managed a release plan matching key job requirements.",
+      "next_step": "Link your experience even more explicitly to the job description expectations like presenting findings every two weeks."
+     },
+     {
+      "dimension": "A9",
+      "score": 3,
+      "na_reason": null,
+      "quotes": [
+       {
+        "text": "I asked for a short meeting and showed him the feedback from 30 students, who mostly asked for faster booking.",
+        "start": 144,
+        "end": 254
+       },
+       {
+        "text": "We agreed to drop the feed",
+        "start": 255,
+        "end": 281
+       }
+      ],
+      "measurement": null,
+      "rationale": "You resolved the disagreement constructively using data rather than arguing.",
+      "next_step": "Demonstrate how you influenced the wider team without formal authority to reach a score of 4."
+     },
+     {
+      "dimension": "D1",
+      "score": 3,
+      "na_reason": null,
+      "quotes": [
+       {
+        "text": "We agreed to drop the feed, and um, we launched two weeks earlier.",
+        "start": 255,
+        "end": 321
+       }
+      ],
+      "measurement": null,
+      "rationale": "Your answer is concise and easy to follow overall, with only a minor filler word.",
+      "next_step": "Remove verbal fillers like um to make your delivery completely polished."
+     },
+     {
+      "dimension": "D5",
+      "score": 4,
+      "na_reason": null,
+      "quotes": [
+       {
+        "text": "During the booking app project, our designer wanted to add a social feed, but I thought we had no time.",
+        "start": 0,
+        "end": 103
+       }
+      ],
+      "measurement": null,
+      "rationale": "You spoke clearly and assuredly about your role and actions without self-doubt.",
+      "next_step": "Keep this confident and direct tone in your future answers."
+     },
+     {
+      "dimension": "D2",
+      "score": 3,
+      "na_reason": null,
+      "quotes": [],
+      "measurement": {
+       "metric": "fillers",
+       "value": 2.3,
+       "unit": "per_minute"
+      },
+      "rationale": null,
+      "next_step": null
+     },
+     {
+      "dimension": "D3",
+      "score": 4,
+      "na_reason": null,
+      "quotes": [],
+      "measurement": {
+       "metric": "speaking_pace",
+       "value": 135.0,
+       "unit": "wpm"
+      },
+      "rationale": null,
+      "next_step": null
+     },
+     {
+      "dimension": "D4",
+      "score": 2,
+      "na_reason": null,
+      "quotes": [],
+      "measurement": {
+       "metric": "answer_duration",
+       "value": 26.7,
+       "unit": "seconds"
+      },
+      "rationale": null,
+      "next_step": null
+     }
+    ],
+    "star": [
+     {
+      "label": "situation",
+      "start": 0,
+      "end": 103
+     },
+     {
+      "label": "task",
+      "start": 104,
+      "end": 143
+     },
+     {
+      "label": "action",
+      "start": 144,
+      "end": 254
+     },
+     {
+      "label": "result",
+      "start": 255,
+      "end": 321
+     }
+    ],
+    "improvement": "Remove the verbal filler to make your delivery sound even more polished.",
+    "rewrite": "During the booking app project, our designer wanted to add a social feed, but I thought we had no time. I was responsible for the release plan. I asked for a short meeting and showed him the feedback from 30 students, who mostly asked for faster booking. We agreed to drop the feed, and we launched two weeks earlier."
+   },
+   {
+    "question_id": "c2_pressure",
+    "question_index": 3,
+    "phase": "core",
+    "question": "Tell me about a time you had to analyze complex metrics and finish a report with very little time.",
+    "competency": "Data analysis",
+    "text": "Our first release had a lot of late tasks, around nine every sprint. My task was to get the team back on schedule. I set up a shared tracker and a ten minute check-in every morning. In the end we cut late tasks from nine to two in a month. I learned that I should agree on a process at the start.\n\nI think I helped with the testing, and um, the page was better after that.",
+    "parts": [
+     {
+      "seq": 7,
+      "start": 0,
+      "end": 296,
+      "follow_up": null
+     },
+     {
+      "seq": 9,
+      "start": 298,
+      "end": 372,
+      "follow_up": "How did it turn out? If you have any numbers, I'd love to hear them."
+     }
+    ],
+    "kind": "genuine",
+    "scores": [
+     {
+      "dimension": "A1",
+      "score": 2,
+      "na_reason": null,
+      "quotes": [
+       {
+        "text": "Our first release had a lot of late tasks, around nine every sprint.",
+        "start": 0,
+        "end": 68
+       },
+       {
+        "text": "My task was to get the team back on schedule.",
+        "start": 69,
+        "end": 114
+       }
+      ],
+      "measurement": null,
+      "rationale": "You touch on task management and reporting progress, but the core question asked about analyzing complex metrics and finishing a report under tight deadlines.",
+      "next_step": "Explicitly mention the complex metrics you analyzed and how you built a report to present your findings."
+     },
+     {
+      "dimension": "A2",
+      "score": 4,
+      "na_reason": null,
+      "quotes": [
+       {
+        "text": "Our first release had a lot of late tasks, around nine every sprint.",
+        "start": 0,
+        "end": 68
+       },
+       {
+        "text": "In the end we cut late tasks from nine to two in a month.",
+        "start": 182,
+        "end": 239
+       }
+      ],
+      "measurement": null,
+      "rationale": "You provided a complete STAR structure including a reflection at the end, though the narrative shifts slightly to a different task at the end.",
+      "next_step": "Maintain this complete structure while keeping all sentences tied to a single coherent story."
+     },
+     {
+      "dimension": "A3",
+      "score": 3,
+      "na_reason": null,
+      "quotes": [
+       {
+        "text": "In the end we cut late tasks from nine to two in a month.",
+        "start": 182,
+        "end": 239
+       }
+      ],
+      "measurement": null,
+      "rationale": "You include specific numbers showing the impact of your work, though your personal analytical role remains slightly general.",
+      "next_step": "Highlight your specific analytical steps alongside the quantitative results to reach the highest level."
+     },
+     {
+      "dimension": "A5",
+      "score": 2,
+      "na_reason": null,
+      "quotes": [
+       {
+        "text": "I set up a shared tracker and a ten minute check-in every morning.",
+        "start": 115,
+        "end": 181
+       }
+      ],
+      "measurement": null,
+      "rationale": "You chose a direct action to solve the scheduling problem, but you did not detail how you analyzed the underlying metrics or evaluated options.",
+      "next_step": "Explain how you broke down the problem and evaluated different tracking methods before choosing one."
+     },
+     {
+      "dimension": "A6",
+      "score": 2,
+      "na_reason": null,
+      "quotes": [
+       {
+        "text": "My task was to get the team back on schedule.",
+        "start": 69,
+        "end": 114
+       },
+       {
+        "text": "I set up a shared tracker and a ten minute check-in every morning.",
+        "start": 115,
+        "end": 181
+       }
+      ],
+      "measurement": null,
+      "rationale": "You touch on cross-functional alignment and tracking progress, which fits a PM intern role, but you miss connecting it directly to data-driven reporting.",
+      "next_step": "Connect your experience of tracking and reporting metrics directly to the requirement of presenting findings to the product team."
+     },
+     {
+      "dimension": "D1",
+      "score": 2,
+      "na_reason": null,
+      "quotes": [
+       {
+        "text": "I think I helped with the testing, and um, the page was better after that.",
+        "start": 298,
+        "end": 372
+       }
+      ],
+      "measurement": null,
+      "rationale": "The first paragraph is clear and concise, but the final sentence becomes vague and includes filler words.",
+      "next_step": "Remove filler words and vague statements at the end to keep the entire response sharp and focused."
+     },
+     {
+      "dimension": "D5",
+      "score": 1,
+      "na_reason": null,
+      "quotes": [
+       {
+        "text": "I think I helped with the testing, and um, the page was better after that.",
+        "start": 298,
+        "end": 372
+       }
+      ],
+      "measurement": null,
+      "rationale": "You start the answer well, but the self-doubt at the end ('I think I helped') lowers your overall linguistic confidence.",
+      "next_step": "State your contributions directly without qualifying phrases like 'I think I helped'."
+     },
+     {
+      "dimension": "D2",
+      "score": 4,
+      "na_reason": null,
+      "quotes": [],
+      "measurement": {
+       "metric": "fillers",
+       "value": 1.8,
+       "unit": "per_minute"
+      },
+      "rationale": null,
+      "next_step": null
+     },
+     {
+      "dimension": "D3",
+      "score": 4,
+      "na_reason": null,
+      "quotes": [],
+      "measurement": {
+       "metric": "speaking_pace",
+       "value": 135.0,
+       "unit": "wpm"
+      },
+      "rationale": null,
+      "next_step": null
+     },
+     {
+      "dimension": "D4",
+      "score": 3,
+      "na_reason": null,
+      "quotes": [],
+      "measurement": {
+       "metric": "answer_duration",
+       "value": 34.2,
+       "unit": "seconds"
+      },
+      "rationale": null,
+      "next_step": null
+     }
+    ],
+    "star": [
+     {
+      "label": "situation",
+      "start": 0,
+      "end": 68
+     },
+     {
+      "label": "task",
+      "start": 69,
+      "end": 114
+     },
+     {
+      "label": "action",
+      "start": 115,
+      "end": 181
+     },
+     {
+      "label": "result",
+      "start": 182,
+      "end": 239
+     }
+    ],
+    "improvement": "Focus your story strictly on how you analyzed metrics and compiled a report under a tight deadline, rather than shifting to general task management.",
+    "rewrite": "Our first release had a lot of late tasks, around nine every sprint. My task was to get the team back on schedule. I set up a shared tracker and a ten minute check-in every morning. In the end we cut late tasks from nine to two in a month. I learned that I should agree on a process at the start. I helped with the testing, and the page was better after that."
+   },
+   {
+    "question_id": "c3_initiative",
+    "question_index": 4,
+    "phase": "core",
+    "question": "Describe a time you took the initiative to gather user feedback outside your assigned tasks.",
+    "competency": "User feedback analysis",
+    "text": "We had some problems with the payment page. The team worked hard on it and we fixed most of them before the launch, so it went pretty well overall.\n\nI think I helped with the testing, and um, the page was better after that.",
+    "parts": [
+     {
+      "seq": 11,
+      "start": 0,
+      "end": 147,
+      "follow_up": null
+     },
+     {
+      "seq": 13,
+      "start": 149,
+      "end": 223,
+      "follow_up": "What did you personally do?"
+     }
+    ],
+    "kind": "genuine",
+    "scores": [
+     {
+      "dimension": "A1",
+      "score": 1,
+      "na_reason": null,
+      "quotes": [
+       {
+        "text": "We had some problems with the payment page.",
+        "start": 0,
+        "end": 43
+       },
+       {
+        "text": "I think I helped with the testing, and um, the page was better after that.",
+        "start": 149,
+        "end": 223
+       }
+      ],
+      "measurement": null,
+      "rationale": "You mention fixing payment page problems and testing, but you do not actually describe gathering user feedback outside your assigned tasks as asked.",
+      "next_step": "Specifically describe how you proactively sought out user feedback outside of your daily work."
+     },
+     {
+      "dimension": "A2",
+      "score": 1,
+      "na_reason": null,
+      "quotes": [
+       {
+        "text": "We had some problems with the payment page.",
+        "start": 0,
+        "end": 43
+       },
+       {
+        "text": "I think I helped with the testing, and um, the page was better after that.",
+        "start": 149,
+        "end": 223
+       }
+      ],
+      "measurement": null,
+      "rationale": "The answer lacks a clear STAR structure, offering only a vague situation and a very brief mention of testing without a proper result.",
+      "next_step": "Structure your answer by clearly separating the situation, task, your specific actions, and the concrete result."
+     },
+     {
+      "dimension": "A3",
+      "score": 1,
+      "na_reason": null,
+      "quotes": [
+       {
+        "text": "I think I helped with the testing, and um, the page was better after that.",
+        "start": 149,
+        "end": 223
+       }
+      ],
+      "measurement": null,
+      "rationale": "Your claim is very general and does not specify your personal contribution or provide any measurable data or concrete evidence.",
+      "next_step": "Provide specific details about your personal role and any metrics that show the impact of your work."
+     },
+     {
+      "dimension": "A6",
+      "score": 1,
+      "na_reason": null,
+      "quotes": [
+       {
+        "text": "We had some problems with the payment page.",
+        "start": 0,
+        "end": 43
+       }
+      ],
+      "measurement": null,
+      "rationale": "You mention working on a product feature, but you fail to connect your experience to key job requirements like turning feedback into features or using data.",
+      "next_step": "Explicitly link your past project experience to the core requirements listed in the job description, such as analyzing user feedback."
+     },
+     {
+      "dimension": "A9",
+      "score": 1,
+      "na_reason": null,
+      "quotes": [
+       {
+        "text": "The team worked hard on it and we fixed most of them before the launch",
+        "start": 44,
+        "end": 114
+       }
+      ],
+      "measurement": null,
+      "rationale": "You mention teamwork broadly, but do not demonstrate any proactive initiative or constructive collaboration beyond general group effort.",
+      "next_step": "Highlight a specific moment where you showed leadership or took the initiative to help your team resolve a challenge."
+     },
+     {
+      "dimension": "D1",
+      "score": 1,
+      "na_reason": null,
+      "quotes": [
+       {
+        "text": "I think I helped with the testing, and um, the page was better after that.",
+        "start": 149,
+        "end": 223
+       }
+      ],
+      "measurement": null,
+      "rationale": "The response contains filler words and lacks concise, structured delivery.",
+      "next_step": "Remove filler words like 'um' and structure your sentences to be direct and concise."
+     },
+     {
+      "dimension": "D5",
+      "score": 1,
+      "na_reason": null,
+      "quotes": [
+       {
+        "text": "I think I helped with the testing, and um, the page was better after that.",
+        "start": 149,
+        "end": 223
+       }
+      ],
+      "measurement": null,
+      "rationale": "Phrases like 'I think I helped' show hesitancy and lack self-assurance.",
+      "next_step": "Use decisive language to state your contributions clearly without self-doubt."
+     },
+     {
+      "dimension": "D2",
+      "score": 3,
+      "na_reason": null,
+      "quotes": [],
+      "measurement": {
+       "metric": "fillers",
+       "value": 3.1,
+       "unit": "per_minute"
+      },
+      "rationale": null,
+      "next_step": null
+     },
+     {
+      "dimension": "D3",
+      "score": 4,
+      "na_reason": null,
+      "quotes": [],
+      "measurement": {
+       "metric": "speaking_pace",
+       "value": 135.0,
+       "unit": "wpm"
+      },
+      "rationale": null,
+      "next_step": null
+     },
+     {
+      "dimension": "D4",
+      "score": 2,
+      "na_reason": null,
+      "quotes": [],
+      "measurement": {
+       "metric": "answer_duration",
+       "value": 19.6,
+       "unit": "seconds"
+      },
+      "rationale": null,
+      "next_step": null
+     }
+    ],
+    "star": [
+     {
+      "label": "situation",
+      "start": 0,
+      "end": 43
+     },
+     {
+      "label": "action",
+      "start": 149,
+      "end": 182
+     },
+     {
+      "label": "result",
+      "start": 192,
+      "end": 223
+     }
+    ],
+    "improvement": "Make sure to directly answer the prompt by explaining how you proactively gathered user feedback outside your assigned tasks, using a structured STAR format with concrete details.",
+    "rewrite": "We had some problems with the payment page. [Team details]. I helped with the testing, and [specific testing actions]. The page was better after that, with [result of testing]."
+   },
+   {
+    "question_id": "c4_learning",
+    "question_index": 5,
+    "phase": "core",
+    "question": "Tell me about a time you had to learn a new data presentation tool quickly for a team update.",
+    "competency": "Presentation skills",
+    "text": "We had some problems with the payment page. The team worked hard on it and we fixed most of them before the launch, so it went pretty well overall.\n\nI think I helped with the testing, and um, the page was better after that.",
+    "parts": [
+     {
+      "seq": 15,
+      "start": 0,
+      "end": 147,
+      "follow_up": null
+     },
+     {
+      "seq": 17,
+      "start": 149,
+      "end": 223,
+      "follow_up": "What did you personally do?"
+     }
+    ],
+    "kind": "genuine",
+    "scores": [
+     {
+      "dimension": "A1",
+      "score": 1,
+      "na_reason": null,
+      "quotes": [
+       {
+        "text": "We had some problems with the payment page.",
+        "start": 0,
+        "end": 43
+       },
+       {
+        "text": "I think I helped with the testing, and um, the page was better after that.",
+        "start": 149,
+        "end": 223
+       }
+      ],
+      "measurement": null,
+      "rationale": "You discussed fixing payment page issues rather than learning a new data presentation tool quickly for a team update.",
+      "next_step": "Directly address the question by discussing how you learned a new data presentation tool under time pressure."
+     },
+     {
+      "dimension": "A2",
+      "score": 1,
+      "na_reason": null,
+      "quotes": [
+       {
+        "text": "We had some problems with the payment page.",
+        "start": 0,
+        "end": 43
+       }
+      ],
+      "measurement": null,
+      "rationale": "The answer lacks a clear STAR structure, missing a distinct task, specific actions, and a concrete result.",
+      "next_step": "Organize your story into clear Situation, Task, Action, and Result components."
+     },
+     {
+      "dimension": "A3",
+      "score": 1,
+      "na_reason": null,
+      "quotes": [
+       {
+        "text": "I think I helped with the testing, and um, the page was better after that.",
+        "start": 149,
+        "end": 223
+       }
+      ],
+      "measurement": null,
+      "rationale": "Your description of your personal contribution is vague, using hedging language and lacking specific examples.",
+      "next_step": "Provide specific examples of your individual actions and quantify the impact where possible."
+     },
+     {
+      "dimension": "A6",
+      "score": 1,
+      "na_reason": null,
+      "quotes": [
+       {
+        "text": "We had some problems with the payment page.",
+        "start": 0,
+        "end": 43
+       }
+      ],
+      "measurement": null,
+      "rationale": "You did not connect your experience to the job requirements, such as presenting data to the product team.",
+      "next_step": "Explicitly link your experiences to key requirements in the job description."
+     },
+     {
+      "dimension": "A8",
+      "score": null,
+      "na_reason": "not_observed",
+      "quotes": [],
+      "measurement": null,
+      "rationale": null,
+      "next_step": null
+     },
+     {
+      "dimension": "D1",
+      "score": 2,
+      "na_reason": null,
+      "quotes": [
+       {
+        "text": "I think I helped with the testing, and um, the page was better after that.",
+        "start": 149,
+        "end": 223
+       }
+      ],
+      "measurement": null,
+      "rationale": "The answer is brief but includes hesitation and lacks clear organization.",
+      "next_step": "Remove filler words and present your points in a structured, concise manner."
+     },
+     {
+      "dimension": "D5",
+      "score": 1,
+      "na_reason": null,
+      "quotes": [
+       {
+        "text": "I think I helped with the testing, and um, the page was better after that.",
+        "start": 149,
+        "end": 223
+       }
+      ],
+      "measurement": null,
+      "rationale": "Phrases like 'I think' and 'um' reduce your confidence.",
+      "next_step": "Speak decisively without using hedging words or filler sounds."
+     },
+     {
+      "dimension": "D2",
+      "score": 3,
+      "na_reason": null,
+      "quotes": [],
+      "measurement": {
+       "metric": "fillers",
+       "value": 3.1,
+       "unit": "per_minute"
+      },
+      "rationale": null,
+      "next_step": null
+     },
+     {
+      "dimension": "D3",
+      "score": 4,
+      "na_reason": null,
+      "quotes": [],
+      "measurement": {
+       "metric": "speaking_pace",
+       "value": 135.0,
+       "unit": "wpm"
+      },
+      "rationale": null,
+      "next_step": null
+     },
+     {
+      "dimension": "D4",
+      "score": 2,
+      "na_reason": null,
+      "quotes": [],
+      "measurement": {
+       "metric": "answer_duration",
+       "value": 19.6,
+       "unit": "seconds"
+      },
+      "rationale": null,
+      "next_step": null
+     }
+    ],
+    "star": [],
+    "improvement": "Ensure you directly answer the prompt by focusing on learning a data presentation tool quickly rather than discussing payment page testing.",
+    "rewrite": "We had some problems with the payment page. [Name of team] worked hard on it and we fixed most of them before the launch, so it went pretty well overall. I [what you personally did to learn the data presentation tool quickly]."
+   },
+   {
+    "question_id": "candidate",
+    "question_index": 6,
+    "phase": "candidate",
+    "question": "Do you have any questions for me?",
+    "competency": null,
+    "text": "Yes, what does success look like for an intern in the first three months?",
+    "parts": [
+     {
+      "seq": 19,
+      "start": 0,
+      "end": 73,
+      "follow_up": null
+     }
+    ],
+    "kind": "genuine",
+    "scores": [],
+    "star": [],
+    "improvement": null,
+    "rewrite": null
+   }
+  ],
+  "total_words": 315,
+  "avg_words": 45,
+  "fillers": 5,
+  "wpm": 135,
+  "rubric_version": "1.0-draft",
+  "evaluator": "gemini:gemini-3.5-flash-lite:eval-v1",
+  "evaluator_fallback": false,
+  "fallback_reason": null,
+  "session_id": "contoh",
+  "status": "completed"
+ }
+}

@@ -90,7 +90,7 @@ export function evaluate(rec: SessionRecord): Report {
     A1: avgWords >= 40 ? 3.5 : avgWords >= 20 ? 2.5 : 1.5,
     A2: 1 + starHits * 0.75,
     A3: numbers >= 3 ? 4 : numbers >= 1 ? 3 : avgWords > 40 ? 2 : 1.5,
-    A6: rec.config.role && new RegExp(rec.config.role.split(/\s+/)[0] ?? "x", "i").test(all) ? 3 : 2.5,
+    A6: rec.config.role && all.toLowerCase().includes((rec.config.role.split(/\s+/)[0] ?? "x").toLowerCase()) ? 3 : 2.5,
     A7: motive ? 3 : 2,
     A8: reflect ? 3.5 : 2,
     A9: weCount > 0 && iCount > 0 ? 3 : weCount > 0 ? 2.5 : 2,

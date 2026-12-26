@@ -27,14 +27,45 @@ function pickVoice(id: InterviewerId): SpeechSynthesisVoice | undefined {
   return voices.find((v) => want.test(v.name)) ?? voices[0];
 }
 
-/** Mengucapkan teks. Mengembalikan fungsi untuk membatalkan. */
+/** Chrome mengisi daftar suara belakangan. Ditunggu sekali saja, supaya kalimat pertama tidak bisu. */
+let voicesReady = !("speechSynthesis" in window);
+function whenVoicesReady(run: () => void): () => void {
+  if (voicesReady || speechSynthesis.getVoices().length) {
+    voicesReady = true;
+    run();
+    return () => undefined;
+  }
+  let done = false;
+  const go = () => {
+    if (done) return;
+    done = true;
+    voicesReady = true;
+    clearTimeout(timer);
+    speechSynthesis.removeEventListener("voiceschanged", go);
+    run();
+  };
+  const timer = window.setTimeout(go, 800);
+  speechSynthesis.addEventListener("voiceschanged", go);
+  return () => {
+    done = true;
+    clearTimeout(timer);
+    speechSynthesis.removeEventListener("voiceschanged", go);
+  };
+}
+
 /** Pengali kecepatan dari localStorage "ib.voiceRate" (0,5 sampai 10). Dipakai tes otomatis agar sesi lebih cepat. */
 function rateMultiplier(): number {
   const v = Number(localStorage.getItem("ib.voiceRate"));
   return Number.isFinite(v) && v > 0 ? Math.min(10, Math.max(0.5, v)) : 1;
 }
 
-export function speak(text: string, opts: SpeakOptions, h: SpeakHandlers): () => void {
+export interface Speech {
+  cancel: () => void;
+  /** Membisukan di tengah kalimat. Gerak mulut dan subtitle tetap berjalan sampai kalimat selesai. */
+  mute: () => void;
+}
+
+export function speak(text: string, opts: SpeakOptions, h: SpeakHandlers): Speech {
   const rate = (opts.rate ?? 1) * rateMultiplier();
   const words = text.split(/\s+/).filter(Boolean);
   const durations = words.map((w) => wordDuration(w, rate));
@@ -42,82 +73,109 @@ export function speak(text: string, opts: SpeakOptions, h: SpeakHandlers): () =>
   const timers: number[] = [];
   let finished = false;
   let usingTimers = false;
+  let detached = false; // suara browser tidak lagi menentukan jalannya kalimat
+  let word = 0;
+  let stopWaiting = () => undefined as void;
 
+  const later = (fn: () => void, ms: number) => timers.push(window.setTimeout(() => !finished && fn(), ms));
   const finish = () => {
     if (finished) return;
     finished = true;
     timers.forEach(clearTimeout);
     h.onEnd();
   };
-
-  const runTimers = (fromIndex: number, endByTimer = true) => {
-    if (usingTimers) return;
+  const onWord = (i: number) => {
+    word = i;
+    h.onWord(i, words[i], durations[i]);
+  };
+  const runTimers = (from: number, endByTimer = true) => {
+    if (usingTimers || finished) return;
     usingTimers = true;
     let t = 0;
-    for (let i = fromIndex; i < words.length; i++) {
-      const at = t;
-      timers.push(window.setTimeout(() => h.onWord(i, words[i], durations[i]), at));
+    for (let i = from; i < words.length; i++) {
+      later(() => onWord(i), t);
       t += durations[i];
     }
-    if (endByTimer) timers.push(window.setTimeout(finish, t + 250));
+    if (endByTimer) later(finish, t + 250);
   };
 
-  const voice = opts.muted ? undefined : pickVoice(opts.voice);
-  if (!voice) {
+  const begin = () => {
+    if (finished || detached) return;
+    const voice = pickVoice(opts.voice);
+    if (!voice) {
+      detached = true;
+      runTimers(0);
+      return;
+    }
+    // Petakan indeks karakter ke indeks kata untuk event boundary.
+    const starts: number[] = [];
+    let pos = 0;
+    for (const w of words) {
+      const at = text.indexOf(w, pos);
+      starts.push(at);
+      pos = at + w.length;
+    }
+    const u = new SpeechSynthesisUtterance(text);
+    u.voice = voice;
+    u.lang = voice.lang;
+    u.rate = Math.min(rate, 2);
+    let started = false;
+    let gotBoundary = false;
+    u.onstart = () => {
+      started = true;
+      // Beberapa browser tidak mengirim boundary. Jika 400 ms tanpa boundary, pakai jadwal waktu.
+      later(() => !gotBoundary && !detached && runTimers(0, false), 400);
+    };
+    u.onboundary = (e) => {
+      if (detached || finished || (e.name && e.name !== "word")) return;
+      gotBoundary = true;
+      const idx = starts.findIndex((s, i) => e.charIndex >= s && (i === starts.length - 1 || e.charIndex < starts[i + 1]));
+      if (!usingTimers) onWord(Math.max(idx, 0));
+    };
+    u.onend = () => !detached && finish();
+    u.onerror = () => {
+      if (detached || finished) return;
+      if (started) finish();
+      else {
+        detached = true;
+        runTimers(0);
+      }
+    };
+    speechSynthesis.cancel();
+    speechSynthesis.speak(u);
+    // Jaga-jaga: jika suara tidak pernah mulai, jalankan jadwal waktu. Jika macet, akhiri.
+    later(() => {
+      if (started || detached) return;
+      detached = true;
+      speechSynthesis.cancel();
+      runTimers(0);
+    }, 1200);
+    later(finish, total * 2.2 + 4000);
+  };
+
+  if (opts.muted) {
+    detached = true;
     runTimers(0);
-    return () => {
+  } else {
+    stopWaiting = whenVoicesReady(begin);
+  }
+
+  return {
+    cancel: () => {
       finished = true;
       timers.forEach(clearTimeout);
-    };
-  }
-
-  // Petakan indeks karakter ke indeks kata untuk event boundary.
-  const starts: number[] = [];
-  let pos = 0;
-  for (const w of words) {
-    const at = text.indexOf(w, pos);
-    starts.push(at);
-    pos = at + w.length;
-  }
-
-  const u = new SpeechSynthesisUtterance(text);
-  u.voice = voice;
-  u.lang = voice.lang;
-  u.rate = Math.min(rate, 2);
-  let started = false;
-  let gotBoundary = false;
-  u.onstart = () => {
-    started = true;
-    // Beberapa browser tidak mengirim boundary. Jika 400 ms tanpa boundary, pakai jadwal waktu.
-    timers.push(
-      window.setTimeout(() => {
-        if (!gotBoundary && !finished) runTimers(0, false);
-      }, 400),
-    );
-  };
-  u.onboundary = (e) => {
-    if (e.name && e.name !== "word") return;
-    gotBoundary = true;
-    let idx = starts.findIndex((s, i) => e.charIndex >= s && (i === starts.length - 1 || e.charIndex < starts[i + 1]));
-    if (idx < 0) idx = 0;
-    if (!usingTimers) h.onWord(idx, words[idx], durations[idx]);
-  };
-  u.onend = finish;
-  u.onerror = () => {
-    if (!started) runTimers(0);
-    else finish();
-  };
-
-  speechSynthesis.cancel();
-  speechSynthesis.speak(u);
-  // Jaga-jaga: jika suara tidak pernah mulai, jalankan jadwal waktu. Jika macet, akhiri.
-  timers.push(window.setTimeout(() => !started && runTimers(0), 1200));
-  timers.push(window.setTimeout(finish, total * 2.2 + 4000));
-
-  return () => {
-    finished = true;
-    timers.forEach(clearTimeout);
-    speechSynthesis.cancel();
+      stopWaiting();
+      stopSpeaking();
+    },
+    mute: () => {
+      if (detached || finished) return;
+      detached = true;
+      stopWaiting();
+      timers.forEach(clearTimeout);
+      usingTimers = false;
+      stopSpeaking();
+      runTimers(word);
+    },
   };
 }
 

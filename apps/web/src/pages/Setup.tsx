@@ -2,10 +2,7 @@ import { ArrowLeft, ArrowRight, Camera, Check, Lightbulb, Mic, Volume2 } from "l
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
-import GembulInterviewer from "../components/GembulInterviewer";
-import proRamah from "../assets/gembul/pro-ramah.svg";
-import proTegas from "../assets/gembul/pro-tegas.svg";
-import Gembul, { type GembulMood } from "../components/Gembul";
+import { GembulPortrait } from "../components/GembulInterviewer";
 import { SiteHeader } from "../components/SiteChrome";
 import { Button, Pill } from "../components/ui";
 import { fmt, useI18n } from "../i18n";
@@ -17,7 +14,6 @@ import type { InterviewType, Level, Persona } from "../lib/types";
 import { speak } from "../lib/voice";
 
 const STEPS = 4;
-const STEP_MOODS: GembulMood[] = ["santai", "cv", "mic", "semangat"];
 
 function LevelMeter({ level, bars = 12 }: { level: number; bars?: number }) {
   return (
@@ -109,9 +105,7 @@ export default function Setup() {
   return (
     <div className="min-h-screen">
       <SiteHeader />
-      <main id="main" className="container-page max-w-5xl pb-24 pt-6">
-        <div className="md:grid md:grid-cols-[minmax(0,1fr)_200px] md:gap-10">
-        <div className="min-w-0">
+      <main id="main" className="container-page max-w-3xl pb-24 pt-8">
         {/* Progres */}
         <div className="flex items-center justify-between gap-4">
           <p className="text-sm font-bold text-ink-soft" data-testid="setup-progress">
@@ -122,7 +116,7 @@ export default function Setup() {
               <li key={label} className="flex items-center gap-2">
                 <span
                   className={`flex h-8 min-w-8 items-center justify-center rounded-full px-2 text-xs font-bold ${
-                    i < step ? "bg-brand text-white" : i === step ? "bg-lime text-ink ring-2 ring-ink" : "bg-ink/8 text-ink-soft"
+                    i < step ? "bg-brand text-white" : i === step ? "bg-lime text-ink" : "bg-ink/8 text-ink-soft"
                   }`}
                   aria-current={i === step ? "step" : undefined}
                 >
@@ -150,7 +144,7 @@ export default function Setup() {
             >
               {step === 0 && (
                 <div>
-                  <h1 id="step-title" className="text-4xl font-extrabold">{t.setup.typeTitle}</h1>
+                  <h1 id="step-title" className="text-4xl font-semibold">{t.setup.typeTitle}</h1>
                   <p className="mt-2 text-ink-soft">{t.setup.typeLead}</p>
                   <div role="radiogroup" aria-label={t.setup.typeTitle} className="mt-8 grid gap-4 sm:grid-cols-2">
                     {INTERVIEW_TYPES.map((it) => {
@@ -168,25 +162,25 @@ export default function Setup() {
                           }}
                           whileTap={it.available ? { scale: 0.98 } : undefined}
                           data-testid={`setup-type-${it.id}`}
-                          className={`relative rounded-3xl border-2 p-5 text-left ${
+                          className={`relative rounded-2xl border p-5 text-left ${
                             !it.available
                               ? "border-dashed border-ink/20 bg-white/50 opacity-70"
                               : selected
-                                ? "border-ink bg-lime shadow-[0_5px_0_#15132b]"
+                                ? "border-brand bg-brand text-room-text"
                                 : "border-ink/15 bg-white hover:border-ink/50"
                           }`}
                         >
                           <div className="flex items-start justify-between">
                             <h2 className="font-display text-xl font-bold">{typeNames[it.id]}</h2>
                             {selected ? (
-                              <span className="flex h-7 w-7 items-center justify-center rounded-full bg-ink text-lime"><Check className="h-4 w-4" aria-hidden="true" /></span>
+                              <span className="flex h-7 w-7 items-center justify-center rounded-full bg-lime text-ink"><Check className="h-4 w-4" aria-hidden="true" /></span>
                             ) : !it.available ? (
                               <Pill tone="muted">{t.types.soon}</Pill>
                             ) : null}
                           </div>
-                          <p className={`mt-2 text-[15px] ${selected ? "text-ink" : "text-ink-soft"}`}>{typeDesc[it.id]}</p>
+                          <p className={`mt-2 text-[15px] ${selected ? "text-room-text/85" : "text-ink-soft"}`}>{typeDesc[it.id]}</p>
                           <p className="mt-4 text-sm font-bold">
-                            {it.minutes} {t.types.minutes} · {INTERVIEWERS[it.interviewer].name}
+                            {it.minutes} {t.types.minutes}
                           </p>
                         </motion.button>
                       );
@@ -198,7 +192,7 @@ export default function Setup() {
 
               {step === 1 && (
                 <div>
-                  <h1 id="step-title" className="text-4xl font-extrabold">{t.setup.detailTitle}</h1>
+                  <h1 id="step-title" className="text-4xl font-semibold">{t.setup.detailTitle}</h1>
                   <p className="mt-2 text-ink-soft">{t.setup.detailLead}</p>
                   <div className="mt-8 space-y-7">
                     <div>
@@ -235,7 +229,7 @@ export default function Setup() {
                       <legend className="font-bold">{t.setup.level}</legend>
                       <div className="mt-2 flex flex-wrap gap-2">
                         {(["junior", "mid", "senior"] as Level[]).map((l) => (
-                          <label key={l} className={`inline-flex min-h-11 items-center rounded-full border-2 px-4 font-semibold ${level === l ? "border-ink bg-ink text-paper" : "border-ink/15 bg-white hover:border-ink/40"}`}>
+                          <label key={l} className={`inline-flex min-h-11 items-center rounded-lg border px-4 font-semibold ${level === l ? "border-ink bg-ink text-paper" : "border-ink/15 bg-white hover:border-ink/40"}`}>
                             <input type="radio" name="level" value={l} checked={level === l} onChange={() => setLevel(l)} className="sr-only" data-testid={`level-${l}`} />
                             {t.setup.levels[l]}
                           </label>
@@ -246,7 +240,7 @@ export default function Setup() {
                       <legend className="font-bold">{t.setup.persona}</legend>
                       <div className="mt-2 grid gap-3 sm:grid-cols-2">
                         {(["friendly", "firm"] as Persona[]).map((p) => (
-                          <label key={p} className={`flex gap-3 rounded-2xl border-2 p-4 ${persona === p ? "border-ink bg-brand-tint" : "border-ink/15 bg-white hover:border-ink/40"}`}>
+                          <label key={p} className={`flex gap-3 rounded-2xl border p-4 ${persona === p ? "border-ink bg-brand-tint" : "border-ink/15 bg-white hover:border-ink/40"}`}>
                             <input type="radio" name="persona" value={p} checked={persona === p} onChange={() => setPersona(p)} className="mt-1 h-5 w-5 accent-brand" data-testid={`persona-${p}`} />
                             <span>
                               <span className="block font-bold">{t.setup.personas[p]}</span>
@@ -259,11 +253,11 @@ export default function Setup() {
                     <fieldset>
                       <legend className="font-bold">{t.setup.lang}</legend>
                       <div className="mt-2 flex flex-wrap gap-2">
-                        <label className="inline-flex min-h-11 items-center rounded-full border-2 border-ink bg-ink px-4 font-semibold text-paper">
+                        <label className="inline-flex min-h-11 items-center rounded-lg border border-line bg-ink px-4 font-semibold text-paper">
                           <input type="radio" name="lang" value="en" checked readOnly className="sr-only" />
                           {t.setup.langs.en}
                         </label>
-                        <span className="inline-flex min-h-11 items-center gap-2 rounded-full border-2 border-dashed border-ink/20 px-4 font-semibold text-ink-soft" aria-disabled="true">
+                        <span className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-dashed border-ink/20 px-4 font-semibold text-ink-soft" aria-disabled="true">
                           {t.setup.langs.id} <Pill tone="muted">{t.setup.soon}</Pill>
                         </span>
                       </div>
@@ -274,10 +268,10 @@ export default function Setup() {
 
               {step === 2 && (
                 <div>
-                  <h1 id="step-title" className="text-4xl font-extrabold">{t.setup.deviceTitle}</h1>
+                  <h1 id="step-title" className="text-4xl font-semibold">{t.setup.deviceTitle}</h1>
                   <p className="mt-2 text-ink-soft">{t.setup.deviceLead}</p>
                   <div className="mt-8 space-y-4">
-                    <div className="rounded-3xl border-2 border-ink/15 bg-white p-5">
+                    <div className="rounded-2xl border border-line bg-white p-5">
                       <div className="flex flex-wrap items-center justify-between gap-4">
                         <div className="flex items-center gap-3">
                           <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-brand-tint text-brand"><Mic className="h-5 w-5" aria-hidden="true" /></span>
@@ -298,9 +292,9 @@ export default function Setup() {
                       {!voiceOk && <p className="mt-3 text-sm text-ink-soft" data-testid="voice-note">{t.setup.voiceNote}</p>}
                     </div>
 
-                    <div className="rounded-3xl border-2 border-ink/15 bg-white p-5">
+                    <div className="rounded-2xl border border-line bg-white p-5">
                       <div className="flex items-center gap-3">
-                        <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-coral-tint text-[#a3361d]"><Camera className="h-5 w-5" aria-hidden="true" /></span>
+                        <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-coral-tint text-coral"><Camera className="h-5 w-5" aria-hidden="true" /></span>
                         <h2 className="font-sans text-lg font-bold">{t.setup.camera}</h2>
                       </div>
                       <label className="mt-4 flex items-center gap-3 font-semibold">
@@ -310,9 +304,9 @@ export default function Setup() {
                       <p className="mt-1 text-sm text-ink-soft">{t.setup.cameraHint}</p>
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-5 rounded-3xl border-2 border-ink/15 bg-white p-5">
+                    <div className="flex flex-wrap items-center gap-5 rounded-2xl border border-line bg-white p-5">
                       <div className="h-24 w-24 overflow-hidden rounded-2xl bg-brand-tint">
-                        <GembulInterviewer persona={persona} state={testing ? "speaking" : "idle"} lipsync={lipsync} className="h-full w-full" />
+                        <GembulPortrait persona={persona} state={testing ? "speaking" : "idle"} lipsync={lipsync} className="h-full w-full" />
                       </div>
                       <div className="flex-1">
                         <div className="flex items-center gap-2">
@@ -326,7 +320,7 @@ export default function Setup() {
                       </Button>
                     </div>
 
-                    <label className={`flex gap-3 rounded-3xl border-2 p-5 ${errors.consent ? "border-danger bg-red-50" : "border-ink/15 bg-white"}`}>
+                    <label className={`flex gap-3 rounded-2xl border p-5 ${errors.consent ? "border-danger bg-red-50" : "border-ink/15 bg-white"}`}>
                       <input
                         type="checkbox"
                         checked={consent}
@@ -348,12 +342,12 @@ export default function Setup() {
 
               {step === 3 && info && (
                 <div>
-                  <h1 id="step-title" className="text-4xl font-extrabold">{t.setup.reviewTitle}</h1>
+                  <h1 id="step-title" className="text-4xl font-semibold">{t.setup.reviewTitle}</h1>
                   <p className="mt-2 text-ink-soft">{t.setup.reviewLead}</p>
-                  <div className="mt-8 overflow-hidden rounded-3xl border-2 border-ink bg-white shadow-[0_6px_0_#15132b]">
+                  <div className="mt-8 overflow-hidden rounded-2xl border border-line bg-white">
                     <div className="flex items-center gap-4 bg-room p-5 text-room-text">
-                      <div className="h-20 w-20 overflow-hidden rounded-2xl bg-gradient-to-b from-[#2a3550] to-[#1b2131]">
-                        <img src={persona === "firm" ? proTegas : proRamah} alt="" className="h-full w-full" draggable={false} />
+                      <div className="h-20 w-20 overflow-hidden rounded-2xl bg-gradient-to-b from-brand to-brand-deep">
+                        <GembulPortrait persona={persona} state="idle" className="h-full w-full" />
                       </div>
                       <div>
                         <p className="font-display text-2xl font-bold">{interviewer.name}</p>
@@ -381,7 +375,7 @@ export default function Setup() {
                       ))}
                     </dl>
                   </div>
-                  <p className="mt-6 flex gap-3 rounded-2xl bg-[#fff1c9] p-4 text-[15px]">
+                  <p className="mt-6 flex gap-3 rounded-2xl bg-lime/25 p-4 text-[15px]">
                     <Lightbulb className="mt-0.5 h-5 w-5 shrink-0 text-warn" aria-hidden="true" /> {t.setup.tips}
                   </p>
                 </div>
@@ -407,13 +401,6 @@ export default function Setup() {
               {t.setup.enter} <ArrowRight className="h-5 w-5" aria-hidden="true" />
             </Button>
           )}
-        </div>
-        </div>
-        <aside className="hidden md:block" aria-label="Gembul">
-          <div className="sticky top-28 pt-28">
-            <Gembul mood={STEP_MOODS[step]} size={190} bubble={t.gembul.steps[step]} bubbleSide="top" testId="gembul-setup" />
-          </div>
-        </aside>
         </div>
       </main>
     </div>

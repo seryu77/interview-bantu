@@ -21,8 +21,13 @@ public final class AppState {
 
     /** Mengosongkan data app dan memasang kecepatan suara untuk tes. Panggil saat sudah di origin app. */
     public static void reset(WebDriver d, String uiLang) {
-        js(d, "localStorage.clear(); localStorage.setItem('ib.voiceRate', arguments[0]); localStorage.setItem('ib.lang', arguments[1]);",
+        js(d, "localStorage.clear(); localStorage.setItem('ib.voiceRate', arguments[0]); localStorage.setItem('ib.lang', arguments[1]); sessionStorage.setItem('ib.intro', '1');",
                 TestConfig.voiceRate(), uiLang);
+    }
+
+    /** Kunjungan pertama: adegan pembuka di landing diputar. reset() melewatinya supaya tes lain tidak menunggu film. */
+    public static void firstVisit(WebDriver d) {
+        js(d, "sessionStorage.removeItem('ib.intro');");
     }
 
     /** Membuat sesi langsung di storage, untuk tes yang fokus ke ruang interview. */

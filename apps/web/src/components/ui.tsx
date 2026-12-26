@@ -1,18 +1,19 @@
 import { AnimatePresence, motion, type HTMLMotionProps } from "motion/react";
 import { useEffect, useRef, type ReactNode } from "react";
 import { Link, type LinkProps } from "react-router";
+import { useI18n } from "../i18n";
 
 type Variant = "primary" | "lime" | "ghost" | "outline" | "danger";
 type Size = "md" | "lg" | "sm";
 
 const base =
-  "inline-flex items-center justify-center gap-2 rounded-full font-semibold select-none disabled:opacity-45 disabled:cursor-not-allowed whitespace-nowrap";
+  "inline-flex items-center justify-center gap-2 rounded-lg font-semibold select-none disabled:opacity-45 disabled:cursor-not-allowed whitespace-nowrap";
 const variants: Record<Variant, string> = {
   primary: "bg-brand text-white hover:bg-brand-deep",
-  lime: "bg-lime text-ink border-2 border-ink shadow-[0_4px_0_#15132b] hover:bg-lime-deep",
+  lime: "bg-lime text-ink hover:bg-lime-deep",
   ghost: "text-ink hover:bg-ink/5",
-  outline: "border-2 border-ink/15 text-ink hover:border-ink/40 bg-white",
-  danger: "bg-danger text-white hover:bg-red-700",
+  outline: "border border-ink/30 text-ink hover:border-ink bg-transparent",
+  danger: "bg-danger text-white hover:bg-red-800",
 };
 const sizes: Record<Size, string> = {
   sm: "min-h-10 px-4 text-sm",
@@ -24,8 +25,7 @@ export function btnClass(variant: Variant = "primary", size: Size = "md", extra 
   return `${base} ${variants[variant]} ${sizes[size]} ${extra}`;
 }
 
-const tap = { scale: 0.96 };
-const hover = { y: -2 };
+const tap = { scale: 0.98 };
 
 type ButtonProps = HTMLMotionProps<"button"> & { variant?: Variant; size?: Size };
 
@@ -34,7 +34,6 @@ export function Button({ variant = "primary", size = "md", className = "", type 
     <motion.button
       type={type}
       whileTap={rest.disabled ? undefined : tap}
-      whileHover={rest.disabled ? undefined : hover}
       transition={{ type: "spring", stiffness: 500, damping: 30 }}
       className={btnClass(variant, size, className)}
       {...rest}
@@ -50,26 +49,14 @@ export function ButtonLink({
 }: LinkProps & { variant?: Variant; size?: Size }) {
   return (
     <Link
-      className={btnClass(variant, size, `transition-transform duration-200 ease-[cubic-bezier(.22,1,.36,1)] hover:-translate-y-0.5 active:scale-95 ${className}`)}
+      className={btnClass(variant, size, `transition-colors duration-200 ${className}`)}
       {...rest}
     />
   );
 }
 
 export function Logo({ dark = false }: { dark?: boolean }) {
-  return (
-    <span className="inline-flex items-center gap-2.5">
-      <svg viewBox="0 0 40 40" className="h-9 w-9" aria-hidden="true">
-        <rect x="2" y="2" width="36" height="36" rx="12" fill="#3a55f5" />
-        <path d="M11 15 a4 4 0 0 1 4 -4 h10 a4 4 0 0 1 4 4 v6 a4 4 0 0 1 -4 4 h-5 l-5 4 v-4 a4 4 0 0 1 -4 -4 z" fill="#d4f25a" />
-        <circle cx="16.5" cy="18" r="1.6" fill="#15132b" />
-        <circle cx="23.5" cy="18" r="1.6" fill="#15132b" />
-      </svg>
-      <span className={`font-display text-xl font-bold tracking-tight ${dark ? "text-room-text" : "text-ink"}`}>
-        Interview<span className={dark ? "text-lime" : "text-brand"}>Bantu</span>
-      </span>
-    </span>
-  );
+  return <span className={`font-display text-xl font-semibold tracking-tight ${dark ? "text-room-text" : "text-ink"}`}>InterviewBantu</span>;
 }
 
 export function Pill({ children, tone = "brand" }: { children: ReactNode; tone?: "brand" | "lime" | "muted" | "coral" }) {
@@ -77,9 +64,9 @@ export function Pill({ children, tone = "brand" }: { children: ReactNode; tone?:
     brand: "bg-brand-tint text-brand-deep",
     lime: "bg-lime text-ink",
     muted: "bg-ink/6 text-ink-soft",
-    coral: "bg-coral-tint text-[#a3361d]",
+    coral: "bg-coral-tint text-coral",
   };
-  return <span className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold ${tones[tone]}`}>{children}</span>;
+  return <span className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-sm font-medium ${tones[tone]}`}>{children}</span>;
 }
 
 /** Dialog modal dengan fokus terkunci sederhana, Escape untuk menutup, dan animasi masuk/keluar. */
@@ -100,13 +87,16 @@ export function Dialog({
 }) {
   const panel = useRef<HTMLDivElement>(null);
   const lastFocus = useRef<HTMLElement | null>(null);
+  // onClose sering berupa fungsi baru di tiap render; ref mencegah fokus dipindah berulang kali.
+  const close = useRef(onClose);
+  close.current = onClose;
 
   useEffect(() => {
     if (!open) return;
     lastFocus.current = document.activeElement as HTMLElement;
     const t = setTimeout(() => panel.current?.querySelector<HTMLElement>("button, [href], input")?.focus(), 30);
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
+      if (e.key === "Escape") close.current();
       if (e.key === "Tab" && panel.current) {
         const items = panel.current.querySelectorAll<HTMLElement>("button, [href], input, textarea");
         if (!items.length) return;
@@ -127,7 +117,7 @@ export function Dialog({
       window.removeEventListener("keydown", onKey);
       lastFocus.current?.focus?.();
     };
-  }, [open, onClose]);
+  }, [open]);
 
   return (
     <AnimatePresence>
@@ -146,13 +136,13 @@ export function Dialog({
             aria-modal="true"
             aria-labelledby="dialog-title"
             data-testid={testId}
-            className={`relative w-full max-w-md rounded-3xl p-6 shadow-2xl ${dark ? "bg-tile text-room-text" : "bg-white text-ink"}`}
+            className={`relative w-full max-w-md rounded-2xl p-6 shadow-2xl ${dark ? "bg-tile text-room-text" : "bg-white text-ink"}`}
             initial={{ y: 24, scale: 0.96 }}
             animate={{ y: 0, scale: 1 }}
             exit={{ y: 12, scale: 0.98, transition: { duration: 0.12 } }}
             transition={{ type: "spring", stiffness: 380, damping: 30 }}
           >
-            <h2 id="dialog-title" className="text-xl font-bold">
+            <h2 id="dialog-title" className="text-xl font-semibold">
               {title}
             </h2>
             {children}
@@ -160,5 +150,26 @@ export function Dialog({
         </motion.div>
       )}
     </AnimatePresence>
+  );
+}
+
+/** Layar tunggu satu halaman penuh. Baru terlihat setelah sesaat, supaya muatan cepat tidak berkedip. */
+export function Loading({ label, dark = false }: { label: string; dark?: boolean }) {
+  return (
+    <div className={`flex min-h-screen items-center justify-center p-6 ${dark ? "dark-room bg-room text-room-text" : ""}`} data-testid="loading">
+      <motion.p role="status" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.3 }} className={dark ? "text-room-muted" : "text-ink-soft"}>
+        {label}
+      </motion.p>
+    </div>
+  );
+}
+
+export function LoadError({ onRetry, dark = false }: { onRetry: () => void; dark?: boolean }) {
+  const { t } = useI18n();
+  return (
+    <div className={`flex min-h-screen flex-col items-center justify-center gap-6 p-6 text-center ${dark ? "dark-room bg-room text-room-text" : ""}`} data-testid="load-error">
+      <p role="alert" className="max-w-md text-lg">{t.common.offline}</p>
+      <Button variant={dark ? "lime" : "primary"} onClick={onRetry} data-testid="load-retry">{t.common.retry}</Button>
+    </div>
   );
 }
