@@ -3,6 +3,7 @@ import os
 # Harus di-set sebelum interviewbantu_api diimpor: tes tidak boleh menulis file DB atau memanggil
 # Gemini. Variabel lingkungan menang atas .env, jadi kunci asli di .env tidak pernah terpakai.
 os.environ["IB_DB_PATH"] = ":memory:"
+os.environ["IB_DATABASE_URL"] = ""
 os.environ["IB_INTERVIEWER"] = "script"
 os.environ["IB_EVALUATOR"] = "rules"
 os.environ["IB_PLANNER"] = "standard"
@@ -14,6 +15,7 @@ import pytest
 from fastapi.testclient import TestClient
 from interviewbantu_api.engine import InterviewEngine
 from interviewbantu_api.main import create_app, rules_only
+from interviewbantu_api.postgres_store import PostgresStore
 from interviewbantu_api.store import Store
 from interviewbantu_api.writer import ScriptWriter
 
@@ -24,13 +26,25 @@ LONG_STAR = (
     "I learned to agree early."
 )
 
+# Diisi alamat Postgres khusus tes: semua tes API lalu berjalan di Postgres, bukan SQLite.
+TEST_DATABASE_URL = os.environ.get("IB_TEST_DATABASE_URL", "")
+_shared: list[PostgresStore] = []
+
+
+def new_store() -> Store:
+    if not TEST_DATABASE_URL:
+        return Store(":memory:")
+    if not _shared:
+        _shared.append(PostgresStore(TEST_DATABASE_URL, max_connections=8))
+    return _shared[0]
+
 
 class Api:
     """Pembungkus tipis TestClient supaya tes terbaca sebagai langkah user."""
 
     def __init__(self, **engine):
         self.engine = InterviewEngine(
-            store=engine.pop("store", None) or Store(":memory:"),
+            store=engine.pop("store", None) or new_store(),
             writer=engine.pop("writer", None) or ScriptWriter(),
             evaluate=engine.pop("evaluate", rules_only),
             **engine,

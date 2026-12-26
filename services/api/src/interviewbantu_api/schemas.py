@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Annotated, Literal
 
 from interviewbantu_evaluator.report import Report
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, StringConstraints
 
 from .plan import Competency, Phase, PlanReason
 from .writer import StepKind
@@ -14,8 +14,14 @@ InterviewType = Literal["screening", "behavioral", "technical", "final"]
 AVAILABLE_TYPES = {"screening": 15, "behavioral": 25}  # tipe hackathon (K-36) dan durasi menit
 Status = Literal["created", "live", "evaluating", "completed", "failed"]
 
-Role = Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=100)]
-AnswerText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=4000)]
+# Karakter NUL tidak bisa disimpan di Postgres dan tidak berarti apa-apa di teks. Ditulis PALING
+# AKHIR di Annotated: bila di depan, panjang teks diperiksa sebelum spasinya dibuang.
+NoNul = BeforeValidator(lambda v: v.replace("\0", "") if isinstance(v, str) else v)
+
+Role = Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=100), NoNul]
+AnswerText = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=4000), NoNul
+]
 TurnId = Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9_-]{8,64}$")]
 
 
@@ -26,7 +32,7 @@ class Strict(BaseModel):
 class SessionCreate(Strict):
     type: InterviewType
     role: Role
-    jd: Annotated[str, StringConstraints(strip_whitespace=True, max_length=8000)] = ""
+    jd: Annotated[str, StringConstraints(strip_whitespace=True, max_length=8000), NoNul] = ""
     level: Literal["junior", "mid", "senior"] = "junior"
     persona: Literal["friendly", "firm"] = "friendly"
     language: Literal["en"] = "en"  # hackathon: Bahasa Inggris saja (K-36)

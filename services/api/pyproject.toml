@@ -9,6 +9,7 @@ dependencies = [
   "pydantic-settings>=2.4",
   "interviewbantu-evaluator",
   "google-genai>=1.0",
+  "psycopg[binary]>=3.2",
 ]
 
 [tool.uv.sources]

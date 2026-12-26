@@ -1,6 +1,7 @@
 """Penyimpanan sesi, giliran, dan laporan.
 
-Untuk hackathon (K-36) memakai SQLite bawaan Python: tanpa server, dan ":memory:" untuk tes.
+Store memakai SQLite bawaan Python (K-36): tanpa server, dan ":memory:" untuk tes. Bila server
+berjalan lebih dari satu, pakai PostgresStore di postgres_store.py.
 Skema mengikuti subset docs/06 (interview_sessions, turns, evaluations). Hanya TEKS yang disimpan:
 tidak ada kolom untuk audio atau video (CLAUDE.md, docs/07).
 
@@ -54,6 +55,7 @@ ADDED_COLUMNS = {
         "version": "INTEGER NOT NULL DEFAULT 0",
         "eval_attempt": "INTEGER NOT NULL DEFAULT 0",
         "error": "TEXT",
+        "evaluating_since": "INTEGER",
     },
     "turns": {
         "kind": "TEXT",  # user: answer, repeat_request. ai: ask, probe, repeat, answer_candidate, close
@@ -74,6 +76,10 @@ class StaleSession(Exception):
     """Sesi sudah berubah atau terhapus sejak dibaca."""
 
 
+class StorageUnavailable(Exception):
+    """Database tidak bisa dihubungi. Aman dicoba lagi."""
+
+
 @dataclass
 class Snapshot:
     """Sesi dan gilirannya, dibaca dalam satu kunci sehingga selalu cocok."""
@@ -83,6 +89,9 @@ class Snapshot:
 
 
 class Store:
+    _sessions = "sessions"
+    _turns = "turns"
+
     def __init__(self, path: str = ":memory:"):
         self._lock = threading.RLock()
         self._db = sqlite3.connect(path, check_same_thread=False)
@@ -94,18 +103,18 @@ class Store:
         with self._transaction() as db:
             for statement in SCHEMA.split(";"):
                 db.execute(statement)
-            upgraded = False
+            outdated = False
             for table, columns in ADDED_COLUMNS.items():
                 have = {r["name"] for r in db.execute(f"PRAGMA table_info({table})")}
                 for name, kind in columns.items():
                     if name not in have:
                         db.execute(f"ALTER TABLE {table} ADD COLUMN {name} {kind}")
-                        upgraded = True
+                        outdated |= name == "plan"  # laporan dari sebelum ada interview plan
             db.execute(
                 "CREATE UNIQUE INDEX IF NOT EXISTS turns_turn_id ON turns (session_id, turn_id)"
                 " WHERE turn_id IS NOT NULL"
             )
-            if upgraded:
+            if outdated:
                 # Laporan format lama tidak bisa dibaca lagi. Transkripnya utuh, jadi bisa dinilai ulang.
                 db.execute(
                     "UPDATE sessions SET status = 'failed', report = NULL, error = 'outdated_report'"
@@ -130,26 +139,42 @@ class Store:
                 raise
             self._db.commit()
 
+    @contextmanager
+    def _reading(self) -> Iterator[sqlite3.Connection]:
+        with self._lock:
+            yield self._db
+
+    def _run(self, db: Any, sql: str, params: tuple = ()) -> Any:
+        """Jalankan satu perintah. Tanda parameter selalu `?`."""
+        return db.execute(sql, params)
+
     def close(self) -> None:
         with self._lock:
             self._db.close()
 
     def create(self, sid: str, config: dict, plan: dict, interviewer_model: str) -> None:
         with self._transaction() as db:
-            db.execute(
-                "INSERT INTO sessions (id, config, status, flow, plan, interviewer_model, created_at)"
+            self._run(
+                db,
+                f"INSERT INTO {self._sessions}"
+                " (id, config, status, flow, plan, interviewer_model, created_at)"
                 " VALUES (?, ?, 'created', '{}', ?, ?, ?)",
                 (sid, json.dumps(config), json.dumps(plan), interviewer_model, now_ms()),
             )
 
     def snapshot(self, sid: str) -> Snapshot | None:
-        with self._lock:
-            row = self._db.execute("SELECT * FROM sessions WHERE id = ?", (sid,)).fetchone()
-            if row is None:
-                return None
-            turns = self._db.execute(
-                "SELECT * FROM turns WHERE session_id = ? ORDER BY seq", (sid,)
-            ).fetchall()
+        if "\0" in sid:  # Postgres menolak karakter ini, dan id seperti itu pasti tidak ada
+            return None
+        with self._reading() as db:
+            return self._load(db, sid)
+
+    def _load(self, db: Any, sid: str) -> Snapshot | None:
+        row = self._run(db, f"SELECT * FROM {self._sessions} WHERE id = ?", (sid,)).fetchone()
+        if row is None:
+            return None
+        turns = self._run(
+            db, f"SELECT * FROM {self._turns} WHERE session_id = ? ORDER BY seq", (sid,)
+        ).fetchall()
         return Snapshot(_session(row), [_turn(t) for t in turns])
 
     def commit(
@@ -162,35 +187,43 @@ class Store:
         }
         sets = "".join(f", {k} = ?" for k in encoded)
         with self._transaction() as db:
-            cur = db.execute(
-                f"UPDATE sessions SET version = version + 1{sets} WHERE id = ? AND version = ?",
+            cur = self._run(
+                db,
+                f"UPDATE {self._sessions} SET version = version + 1{sets} WHERE id = ? AND version = ?",
                 (*encoded.values(), sid, version),
             )
             if cur.rowcount != 1:
                 raise StaleSession(sid)
-            seq = db.execute(
-                "SELECT COALESCE(MAX(seq), -1) + 1 FROM turns WHERE session_id = ?", (sid,)
-            ).fetchone()[0]
+            seq = self._run(
+                db,
+                f"SELECT COALESCE(MAX(seq), -1) + 1 AS seq FROM {self._turns} WHERE session_id = ?",
+                (sid,),
+            ).fetchone()["seq"]
             reply_to = None
             for turn in turns or []:
                 row = {"at": now_ms(), "reply_to": reply_to, **turn, "session_id": sid, "seq": seq}
-                db.execute(
-                    f"INSERT INTO turns ({', '.join(row)}) VALUES ({', '.join('?' * len(row))})",
+                row["probe"] = int(row.get("probe") or 0)
+                self._run(
+                    db,
+                    f"INSERT INTO {self._turns} ({', '.join(row)}) VALUES ({', '.join('?' * len(row))})",
                     tuple(row.values()),
                 )
                 if turn["speaker"] == "user":
                     reply_to = seq
                 seq += 1
-            snap = self.snapshot(sid)
+            snap = self._load(db, sid)
             assert snap is not None
             return snap
 
     def delete(self, sid: str) -> bool:
+        if "\0" in sid:
+            return False
         with self._transaction() as db:
-            return db.execute("DELETE FROM sessions WHERE id = ?", (sid,)).rowcount > 0
+            cur = self._run(db, f"DELETE FROM {self._sessions} WHERE id = ?", (sid,))
+            return cur.rowcount > 0
 
 
-def _session(row: sqlite3.Row) -> dict[str, Any]:
+def _session(row: Any) -> dict[str, Any]:
     d = dict(row)
     for k in JSON_FIELDS:
         d[k] = json.loads(d[k]) if d[k] else None
@@ -198,7 +231,7 @@ def _session(row: sqlite3.Row) -> dict[str, Any]:
     return d
 
 
-def _turn(row: sqlite3.Row) -> dict[str, Any]:
+def _turn(row: Any) -> dict[str, Any]:
     d = dict(row)
     d.pop("session_id")
     d["probe"] = bool(d["probe"])

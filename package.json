@@ -7,6 +7,7 @@
     "build:web": "pnpm --filter @interviewbantu/web build",
     "typecheck": "pnpm --filter @interviewbantu/web typecheck",
     "dev:api": "uv run --package interviewbantu-api uvicorn interviewbantu_api.main:app --reload --port 8000",
+    "test:pg": "IB_TEST_DATABASE_URL=${IB_TEST_DATABASE_URL:?isi alamat Postgres khusus tes} uv run pytest -q services/api",
     "test:py": "uv run --all-packages pytest",
     "lint:py": "uv run --all-packages ruff check .",
     "rubric:check": "uv run python packages/rubric/validate.py",

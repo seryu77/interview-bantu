@@ -30,6 +30,8 @@ from .writer import Line, Step, Writer
 log = logging.getLogger(__name__)
 
 Evaluate = Callable[[str, list[EvaluationRequest]], Report]
+# Penilaian dibatasi ib_evaluation_budget_s (90 detik). Lewat dari ini, server yang menilai sudah mati.
+EVALUATION_LOST_MS = 5 * 60_000
 FINISHED = ("evaluating", "completed", "failed")
 
 
@@ -161,6 +163,10 @@ class InterviewEngine:
         snap = self.store.snapshot(sid)
         if snap is None:
             raise SessionNotFound(sid)
+        s = snap.session
+        if s["status"] == "evaluating" and now_ms() - (s["evaluating_since"] or 0) > EVALUATION_LOST_MS:
+            self._finish(snap, status="failed", error="interrupted")
+            return self.store.snapshot(sid) or snap
         return snap
 
     def delete(self, sid: str) -> None:
@@ -216,7 +222,13 @@ class InterviewEngine:
                 changes: dict[str, Any] = {"flow": d.state.model_dump()}
                 if d.done:
                     changes |= self._evaluating(snap, early=False)
-                after = self._commit(snap, [user, *ai], **changes)
+                try:
+                    after = self._commit(snap, [user, *ai], **changes)
+                except SessionConflict:
+                    # Kiriman ulang yang sama mungkin baru saja disimpan oleh server lain.
+                    if turn_id and (replay := _replay(self.get(sid), turn_id, text)):
+                        return replay
+                    raise
             finally:
                 self._pending.pop(sid, None)
             if d.done:
@@ -271,6 +283,7 @@ class InterviewEngine:
         return {
             "status": "evaluating",
             "ended_at": now_ms(),
+            "evaluating_since": now_ms(),
             "ended_early": int(early),
             "eval_attempt": snap.session["eval_attempt"] + 1,
             "error": None,
@@ -284,7 +297,12 @@ class InterviewEngine:
         if s["status"] != "failed" and not fallback:
             raise SessionConflict(f"Session is {s['status']}, there is nothing to evaluate again")
         after = self._commit(
-            snap, [], status="evaluating", error=None, eval_attempt=s["eval_attempt"] + 1
+            snap,
+            [],
+            status="evaluating",
+            evaluating_since=now_ms(),
+            error=None,
+            eval_attempt=s["eval_attempt"] + 1,
         )
         self._schedule(after)
         return after

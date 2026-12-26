@@ -15,7 +15,6 @@ class Settings(BaseSettings):
         env_file=(REPO_ROOT / ".env", ".env"), extra="ignore", hide_input_in_errors=True
     )
 
-    database_url: str = "postgresql://postgres:postgres@127.0.0.1:54322/postgres"
     redis_url: str = "redis://127.0.0.1:6379/0"
     supabase_url: str = "http://127.0.0.1:54321"
     cors_origins: list[str] = ["http://localhost:5173", "http://127.0.0.1:5173"]
@@ -23,6 +22,8 @@ class Settings(BaseSettings):
     # Hackathon (K-36): SQLite lokal. ":memory:" untuk tes, hilang saat server berhenti.
     # Path relatif dihitung dari root repo.
     ib_db_path: str = ".data/interviewbantu.sqlite3"
+    # Alamat Postgres (K-43). Kosong berarti SQLite. Wajib bila server berjalan lebih dari satu.
+    ib_database_url: SecretStr = SecretStr("")
 
     # "script" (naskah tetap, deterministik) atau "gemini" (K-33, naskah jadi cadangan).
     ib_interviewer: Literal["script", "gemini"] = "script"
@@ -65,6 +66,13 @@ class Settings(BaseSettings):
     @property
     def uses_gemini(self) -> bool:
         return self.use_gemini_writer or self.use_gemini_evaluator or self.use_gemini_planner
+
+    @property
+    def postgres_url(self) -> str:
+        # ":memory:" selalu menang, supaya tes tidak pernah menulis ke database sungguhan.
+        if self.ib_db_path == ":memory:":
+            return ""
+        return self.ib_database_url.get_secret_value().strip()
 
     @property
     def db_path(self) -> str:

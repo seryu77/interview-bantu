@@ -39,6 +39,7 @@ from .engine import (
     plan_of,
 )
 from .plan import INTERVIEWER_NAME, GeminiPlanner, Planner, StandardPlanner
+from .postgres_store import PostgresStore
 from .schemas import (
     AVAILABLE_TYPES,
     AnswerIn,
@@ -52,7 +53,7 @@ from .schemas import (
     Transcript,
     TurnOut,
 )
-from .store import Snapshot, Store
+from .store import Snapshot, StorageUnavailable, Store
 from .writer import GeminiWriter, ScriptWriter, Writer
 
 log = logging.getLogger(__name__)
@@ -64,7 +65,10 @@ VOICES = {
 }
 
 
-def _open_store(path: str) -> Store:
+def _open_store(cfg: Settings) -> Store:
+    if cfg.postgres_url:
+        return PostgresStore(cfg.postgres_url)
+    path = cfg.db_path
     if path != ":memory:":
         Path(path).parent.mkdir(parents=True, exist_ok=True)
     return Store(path)
@@ -94,7 +98,7 @@ def build_engine(cfg: Settings) -> InterviewEngine:
             call_timeout_s=cfg.ib_evaluator_timeout_s,
         )
     executor = InlineExecutor() if cfg.ib_evaluate_inline else None
-    return InterviewEngine(_open_store(cfg.db_path), writer, evaluate, planner, executor)
+    return InterviewEngine(_open_store(cfg), writer, evaluate, planner, executor)
 
 
 def session_out(snap: Snapshot) -> SessionOut:
@@ -152,6 +156,11 @@ def create_app(engine: InterviewEngine | None = None) -> FastAPI:
     @app.exception_handler(SessionConflict)
     def conflict(_: Request, e: SessionConflict) -> JSONResponse:
         return JSONResponse({"detail": str(e)}, 409)
+
+    @app.exception_handler(StorageUnavailable)
+    def storage_down(_: Request, e: StorageUnavailable) -> JSONResponse:
+        log.error("database tidak bisa dihubungi: %s", e)
+        return JSONResponse({"detail": "Storage is temporarily unavailable"}, 503)
 
     v1 = APIRouter(prefix="/api/v1")
 
