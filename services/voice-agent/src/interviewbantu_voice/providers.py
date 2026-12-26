@@ -58,7 +58,7 @@ class GeminiLLM:
             )
             for m in messages
         ]
-        cfg: dict = dict(system_instruction=system, max_output_tokens=self.max_tokens)
+        cfg: dict = {"system_instruction": system, "max_output_tokens": self.max_tokens}
         if self.thinking_budget is not None:
             cfg["thinking_config"] = types.ThinkingConfig(thinking_budget=self.thinking_budget)
         attempts = 3

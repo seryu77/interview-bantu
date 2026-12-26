@@ -69,7 +69,7 @@ async def run(lang: str, seconds: float, model: str, endpointing_ms: int) -> Non
                 while time.perf_counter() - t0 < seconds:
                     try:
                         chunk = await asyncio.wait_for(q.get(), timeout=0.5)
-                    except asyncio.TimeoutError:
+                    except TimeoutError:
                         continue
                     await ws.send(chunk)
                 await ws.send(json.dumps({"type": "CloseStream"}))
@@ -134,7 +134,7 @@ def main() -> None:
         asyncio.run(run(args.lang, args.seconds, args.model, args.endpointing_ms))
     except SystemExit:
         raise
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001
         raise SystemExit(f"Gagal: {type(e).__name__}: {e}")
 
 

@@ -157,7 +157,7 @@ def main() -> None:
             print("Catatan: belum termasuk jaringan ke pemutar. Dengarkan juga naturalnya suara.")
     except httpx.HTTPStatusError as e:
         raise SystemExit(f"HTTP {e.response.status_code}: {e.response.text[:300]}")
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001
         raise SystemExit(f"Gagal: {type(e).__name__}: {e}")
 
 

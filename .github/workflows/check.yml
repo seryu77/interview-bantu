@@ -1,0 +1,36 @@
+name: check
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build:web
+
+  python:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      IB_INTERVIEWER: script
+      IB_DB_PATH: ":memory:"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync --all-packages
+      - run: uv run ruff check services packages
+      - run: uv run python packages/rubric/validate.py
+      - run: uv run pytest -q services/api services/evaluator

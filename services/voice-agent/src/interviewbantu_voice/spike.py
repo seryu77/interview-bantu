@@ -79,7 +79,7 @@ def main() -> None:
     while True:
         try:
             reply, timing = run_turn(llm, tts, system, messages, args.endpointing_ms, args.stt_ms)
-        except Exception as e:  # tampilkan pesan API ringkas, bukan traceback panjang
+        except Exception as e:  # noqa: BLE001 - tampilkan pesan API ringkas
             print(f"\nGagal memanggil {args.provider}: {type(e).__name__}: {e}")
             summarize(timings)
             raise SystemExit(1)
