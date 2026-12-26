@@ -63,6 +63,10 @@ Dokumen ini mencatat apa yang sudah diputuskan oleh pemilik produk, dan apa yang
 | K-41 | Alur interview dan penilaian (2026-12-22) | API menjadi satu-satunya sumber. Salinan naskah dan penilaian di web sudah dihapus (2026-12-26), jadi web butuh server API. Evaluator memakai Gemini, dengan penilai berbasis aturan sebagai cadangan. Fitur yang dipilih: laporan berbukti, rencana dari lowongan, dan pewarnaan STAR |
 | K-42 | Deploy demo di Vercel | Satu proyek dengan dua layanan: `web` (publik, `/`) dan `api` (publik, `/api/`), tanpa binding. Evaluator tetap library di dalam `api`, voice-agent belum di-deploy. SQLite di `/tmp` hanya sementara, belum untuk user nyata | R-04 |
 | K-43 | Penyimpanan API | Postgres di Supabase untuk Vercel (`IB_DATABASE_URL`, Transaction pooler), SQLite tetap untuk laptop dan tes. Tabel ada di skema `interviewbantu` yang tidak dibuka Data API Supabase, ditambah RLS tanpa policy. Hanya teks yang disimpan | R-03 |
+| K-44 | Pengenal suara (2026-12-26, menjawab D-03) | Deepgram Flux multibahasa, versi dikunci ke `flux-general-multi-v1.5`, dengan petunjuk bahasa Indonesia dan Inggris serta daftar istilah dari posisi dan lowongan. Uji 6 kalimat campuran dengan suara sintetis: salah 7% kata, dibanding 46% pada model yang dikunci ke Bahasa Inggris. Belum diuji dengan rekaman orang sungguhan. Browser mengirim suara langsung ke Deepgram memakai token sekali jalan dan `mip_opt_out=true`. Web Speech API jadi cadangan | R-04 |
+| K-45 | Suara interviewer (2026-12-26, menjawab D-03) | ElevenLabs `eleven_v4_turbo`, paket Starter. Semua suara bawaan ElevenLabs, termasuk Bella dan Brian (K-34), berhenti 31 Desember 2026. Penggantinya dipilih user dari Voice Library, lalu diisi di `ELEVENLABS_VOICE_ID`. Satu suara untuk semua tipe interview, karena tampilannya selalu Gembul (K-38). Suara browser jadi cadangan |
+| K-46 | Follow-up (2026-12-26) | Interviewer membaca jawaban per bagian (hasil, peran pribadi, situasi) dan menanyakan bagian yang belum disebut. "Diskusi sama tim" dihitung sebagai tindakan, bukan hasil. Paling banyak 2 per pertanyaan dan 5 per sesi, tidak pernah tentang bagian yang sama, dan tidak mendesak kandidat yang memang tidak punya contohnya. Jawaban campuran Indonesia dan Inggris diterima, interviewer tetap berbahasa Inggris (K-35) |
+| K-47 | Gemini di situs demo (2026-12-26) | Tier gratis, hanya dengan jawaban tiruan untuk merekam demo. User nyata tetap menunggu tier berbayar (D-14) |
 
 ## 2. Rekomendasi yang Masih Perlu Dikonfirmasi
 
@@ -77,7 +81,6 @@ Dokumen ini mencatat apa yang sudah diputuskan oleh pemilik produk, dan apa yang
 
 | ID | Pertanyaan | Kapan diputuskan |
 |---|---|---|
-| D-03 | Vendor STT dan TTS | Setelah uji head-to-head di Fase 0 |
 | D-12 | Harga Basic dan Pro dalam Rupiah, serta isi tiap paket (jumlah sesi, fitur) | Sebelum Fase 4, setelah riset pasar dan data biaya per sesi dari Fase 0-1 |
 | D-14 | Model Gemini spesifik per peran (interviewer, evaluator) dan verifikasi syarat data tier berbayar (tidak dipakai untuk training/review). Harga tier berbayar juga perlu diverifikasi karena biaya per sesi belum dihitung ulang | Interviewer: setelah ukur latency di spike. Evaluator: dengan eval set. Syarat data dan harga: sebelum closed beta (Fase 3) |
 | D-15 | **DITUNDA, WAJIB DIINGATKAN KE USER.** Suara untuk Bahasa Indonesia: coba suara asli Indonesia dari Voice Library ElevenLabs, ubah prompt interviewer ke bahasa lisan natural, lalu jika masih kaku coba Google Chirp 3 HD atau Azure (id-ID). Juga putuskan apakah suara mengikuti tipe interview atau persona (K-11). Opsi cadangan: luncurkan dulu sesi Bahasa Inggris | Sebelum closed beta (Fase 3), dan ingatkan user saat Fase 0 Bahasa Inggris selesai |

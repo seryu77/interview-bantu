@@ -2,7 +2,7 @@
 
 Web app untuk latihan wawancara kerja lewat **percakapan suara langsung dengan AI interviewer**, lalu mendapat penilaian berdasarkan matriks HR terstruktur.
 
-Status: versi hackathon. Interview Bahasa Inggris berjalan dari wizard sampai laporan. Loop suara di server (Deepgram, ElevenLabs) belum dibangun: saat ini suara memakai fitur bawaan browser.
+Status: versi hackathon. Interview Bahasa Inggris berjalan dari wizard sampai laporan. Jawaban lisan dikenali Deepgram (campuran Indonesia dan Inggris) dan Gembul bersuara lewat ElevenLabs. Tanpa kunci vendor, dipakai suara bawaan browser.
 
 ## Dokumen
 
@@ -23,6 +23,7 @@ Status: versi hackathon. Interview Bahasa Inggris berjalan dari wizard sampai la
 - Frontend: React, TypeScript, Vite, Tailwind
 - Backend: FastAPI dengan SQLite di laptop dan Postgres di Vercel (K-43), satu-satunya sumber alur interview dan penilaian (K-41)
 - AI: Gemini untuk interviewer, rencana dari lowongan, dan evaluator. Tanpa kunci API semuanya tetap jalan dengan naskah dan aturan
+- Suara: Deepgram Flux dan ElevenLabs (K-44, K-45), dengan suara browser sebagai cadangan
 - Deploy demo: Vercel, dua layanan di `vercel.json` (K-42). Isi `IB_DATABASE_URL` di Vercel dengan alamat Transaction pooler Supabase
 
 Target jangka panjang (LiveKit, PostgreSQL, model fine-tune) ada di [System Design](docs/02-SYSTEM-DESIGN.md).
@@ -53,7 +54,7 @@ pnpm dev:api    # terminal 1, http://127.0.0.1:8000/docs
 pnpm dev:web    # terminal 2, http://localhost:5173
 ```
 
-Web butuh server API menyala. Untuk memakai Gemini, salin `.env.example` ke `.env`, lalu isi `GEMINI_API_KEY` dan `IB_INTERVIEWER=gemini`.
+Web butuh server API menyala. Untuk memakai Gemini, salin `.env.example` ke `.env`, lalu isi `GEMINI_API_KEY` dan `IB_INTERVIEWER=gemini`. Untuk suara, isi `IB_VOICE=cloud`, `DEEPGRAM_API_KEY` (izin Member), `ELEVENLABS_API_KEY`, dan `ELEVENLABS_VOICE_ID`.
 
 Cek kualitas: `pnpm typecheck`, `pnpm test:py`, `pnpm lint:py`, `pnpm rubric:check`.
 

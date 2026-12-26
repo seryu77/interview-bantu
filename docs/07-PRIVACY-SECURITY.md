@@ -21,7 +21,8 @@ Dokumen ini bukan nasihat hukum. Kebijakan privasi final perlu direview konsulta
 
 | Data | Disimpan? | Di mana | Retensi | Catatan |
 |---|---|---|---|---|
-| Audio suara user | **Tidak** | Hanya di memori selama streaming ke STT | 0 | Pastikan vendor STT tidak menyimpan/menggunakan untuk training (pilih opsi no-retention jika tersedia) |
+| Audio suara user | **Tidak** | Hanya di memori selama streaming ke STT | 0 | Dikirim browser langsung ke Deepgram, tidak lewat server kita, dengan `mip_opt_out=true` (K-44). Cadangan: layanan suara browser, di Chrome milik Google |
+| Ucapan interviewer (teks) | Ya, bagian transkrip | Dikirim ke ElevenLabs untuk disuarakan | Ikut kebijakan ElevenLabs | Bisa mengutip sebagian jawaban user. Audionya hanya di memori server |
 | Video kamera | **Tidak pernah dikirim** | Diproses di browser | 0 | Hanya metrik angka yang dikirim |
 | Metrik non-verbal (angka) | Ya | Postgres | Sama seperti sesi | |
 | Transkrip teks | Ya (K-20) | Postgres | Selama akun aktif, bisa dihapus user kapan pun | Dibutuhkan untuk laporan dan bukti |

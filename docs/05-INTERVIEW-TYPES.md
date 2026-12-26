@@ -42,7 +42,7 @@ Kategori pertanyaan seed:
 - Kepemimpinan/pengaruh: "Ceritakan saat Anda meyakinkan orang lain tanpa otoritas formal."
 - Belajar cepat: "Ceritakan saat Anda harus mempelajari hal baru dengan cepat."
 
-Pola follow-up standar (dipakai interviewer jika komponen STAR hilang):
+Pola follow-up standar (dipakai interviewer jika komponen STAR hilang, urutan dan batasnya di K-46):
 - Situation kabur: "Konteksnya seperti apa, timnya berapa orang?"
 - Peran pribadi kabur: "Apa yang Anda kerjakan sendiri?"
 - Result hilang: "Hasil akhirnya apa? Ada angka yang bisa disebut?"
@@ -108,13 +108,8 @@ Identitas perusahaan (K-30): di semua tipe, interviewer menyebut "perusahaan yan
 3. Closing: terima kasih, penjelasan bahwa laporan sedang disiapkan.
 4. Tidak ada feedback lisan di akhir (feedback hanya di laporan).
 
-## 7. Suara per Tipe Interview (K-34, fase uji)
+## 7. Suara Interviewer (K-45)
 
-| Tipe | Suara |
-|---|---|
-| HR / Screening, Behavioral, Technical | Bella |
-| User / Final | Brian |
+Semua tipe memakai satu suara ElevenLabs berbahasa Inggris, diatur lewat `ELEVENLABS_VOICE_ID`. Bella dan Brian (K-34) berhenti 31 Desember 2026. Suara untuk Bahasa Indonesia dibahas di D-15.
 
-Suara bawaan ElevenLabs berbahasa Inggris. Suara untuk Bahasa Indonesia dibahas di D-15.
-
-Tampilan interviewer di UI adalah maskot Gembul berjas untuk semua tipe (K-38). Tabel di atas hanya menentukan suara TTS.
+Tampilan interviewer di UI adalah maskot Gembul berjas untuk semua tipe (K-38).

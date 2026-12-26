@@ -76,16 +76,18 @@ Catatan:
 
 ## 2. REST API versi hackathon (sudah dibangun)
 
-Lingkup K-36: tanpa auth, SQLite di laptop (`IB_DB_PATH`) atau Postgres di Vercel (`IB_DATABASE_URL`, K-43), interview berbasis teks lewat REST. Loop suara WebSocket akan memakai alur yang sama. Interviewer `IB_INTERVIEWER=script` (naskah tetap) atau `gemini` (K-33, naskah jadi cadangan bila Gemini gagal). Evaluator memakai Gemini, dengan aturan (`rules-v2`) sebagai cadangan. Web memakai API ini untuk semua sesi (K-41).
+Lingkup K-36: tanpa auth, SQLite di laptop (`IB_DB_PATH`) atau Postgres di Vercel (`IB_DATABASE_URL`, K-43), interview lewat REST. Yang disimpan dan diproses API hanya teks: suara user dikirim browser langsung ke Deepgram (K-44). Interviewer `IB_INTERVIEWER=script` (naskah tetap) atau `gemini` (K-33, naskah jadi cadangan bila Gemini gagal). Evaluator memakai Gemini, dengan aturan (`rules-v2`) sebagai cadangan. Web memakai API ini untuk semua sesi (K-41).
 
 | Method | Path | Fungsi | Error |
 |---|---|---|---|
 | GET | /health | Status server | |
+| GET | /voice | Layanan suara yang aktif: `listen`, `speak` | |
 | POST | /sessions | Buat sesi (screening atau behavioral). 201 + header Location | 422 isian tidak valid atau tipe belum tersedia |
-| GET | /sessions?limit= | Riwayat, terbaru di atas (limit 1-100) | 422 |
 | GET | /sessions/{id} | Detail sesi | 404 |
 | POST | /sessions/{id}/start | Sapaan pembuka Gembul, status live | 409 bila sudah dimulai |
 | POST | /sessions/{id}/answer | Jawaban user (`text`, `input_mode`, `duration_ms`), balasan AI, `done` | 409 bila belum live, 422 teks kosong atau lebih dari 4000 karakter |
+| POST | /sessions/{id}/listen | Alamat WebSocket Deepgram dan token sekali jalan (30 detik) | 409 bila tidak live, 503 bila suara mati atau batas harian tercapai |
+| GET | /sessions/{id}/turns/{seq}/speech | Suara satu giliran AI (mp3 base64) dan waktu tiap kata | 404 bila bukan giliran AI, 409, 503 |
 | POST | /sessions/{id}/end | Akhiri lebih awal, laporan dibuat | 409 bila sudah selesai |
 | GET | /sessions/{id}/transcript | Semua giliran | 404 |
 | GET | /sessions/{id}/report | Laporan skor | 409 bila sesi belum selesai |

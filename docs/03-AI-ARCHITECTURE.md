@@ -54,7 +54,9 @@ Kandidat yang perlu dibandingkan (cek versi terbaru dan lisensinya saat mulai):
 
 Pemilihan dilakukan dengan menjalankan eval set evaluator (bagian 8) secara zero-shot pada setiap kandidat, lalu fine-tune 1-2 kandidat terbaik.
 
-### 2.3 STT dan TTS (rekomendasi awal, wajib diuji)
+### 2.3 STT dan TTS
+
+Sudah diputuskan: Deepgram Flux (K-44) dan ElevenLabs v4 Turbo (K-45). Tabel ini adalah kandidat awal sebelum diuji.
 
 | Komponen | Kandidat | Catatan |
 |---|---|---|

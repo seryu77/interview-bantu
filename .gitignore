@@ -27,3 +27,6 @@ ml/data/private/
 .data/
 # Vercel CLI
 .vercel/
+
+# Contoh suara untuk dipilih, tidak dipakai aplikasi
+design/voice-samples/
