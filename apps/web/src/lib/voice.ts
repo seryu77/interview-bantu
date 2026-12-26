@@ -1,7 +1,8 @@
-// Suara interviewer untuk demo UI memakai speechSynthesis bawaan browser.
-// Produksi memakai ElevenLabs (K-34) lewat backend. Jika browser tidak punya suara
-// (misalnya browser headless saat tes otomatis), mulut tetap bergerak memakai jadwal waktu.
+// Suara interviewer. Utama: ElevenLabs lewat server (`clip`), dengan waktu per kata untuk mulut dan subtitle.
+// Cadangan: speechSynthesis bawaan browser. Jika browser juga tidak punya suara (misalnya headless saat
+// tes otomatis), mulut tetap bergerak memakai jadwal waktu.
 import type { InterviewerId } from "./catalog";
+import type { SpeechClip } from "./types";
 
 export interface SpeakHandlers {
   onWord: (wordIndex: number, word: string, durationMs: number) => void;
@@ -12,6 +13,7 @@ export interface SpeakOptions {
   voice: InterviewerId;
   muted: boolean;
   rate?: number;
+  clip?: SpeechClip | null;
 }
 
 function wordDuration(word: string, rate: number) {
@@ -65,7 +67,73 @@ export interface Speech {
   mute: () => void;
 }
 
+/** Waktu per kata. Bila vendor tidak memberi waktu, durasi dibagi menurut panjang kata. */
+function clipTimes(words: string[], clip: SpeechClip, duration: number): [number, number][] {
+  if (clip.words.length === words.length) return clip.words;
+  const weights = words.map((w) => wordDuration(w, 1));
+  const scale = duration / weights.reduce((a, b) => a + b, 0);
+  let t = 0;
+  return weights.map((w) => [t, (t += w * scale)]);
+}
+
+function speakClip(text: string, clip: SpeechClip, opts: SpeakOptions, h: SpeakHandlers): Speech {
+  const words = text.split(/\s+/).filter(Boolean);
+  const audio = new Audio(`data:audio/mpeg;base64,${clip.audio}`);
+  let done = false;
+  let next = 0;
+  let tick = 0;
+  let watchdog = 0;
+  let fallback: Speech | null = null;
+
+  const stop = () => {
+    done = true;
+    clearInterval(tick);
+    clearTimeout(watchdog);
+    audio.pause();
+  };
+  const finish = () => {
+    if (done) return;
+    stop();
+    if (next < words.length) h.onWord(words.length - 1, words[words.length - 1], 0);
+    h.onEnd();
+  };
+  // Audio ditolak atau rusak: ucapkan dengan suara browser.
+  const giveUp = () => {
+    if (done) return;
+    stop();
+    fallback = speak(text, { ...opts, clip: null, muted: opts.muted || audio.muted }, h);
+  };
+  audio.playbackRate = Math.min(4, rateMultiplier() * (opts.rate ?? 1));
+  audio.onended = finish;
+  audio.onerror = () => (next ? finish() : giveUp());
+  audio.onplaying = () => {
+    if (tick || done) return;
+    const times = clipTimes(words, clip, audio.duration);
+    watchdog = window.setTimeout(finish, (audio.duration / audio.playbackRate) * 1500 + 4000);
+    tick = window.setInterval(() => {
+      while (next < words.length && times[next][0] <= audio.currentTime + 0.03) {
+        const [from, to] = times[next];
+        h.onWord(next, words[next], ((to - from) * 1000) / audio.playbackRate);
+        next += 1;
+      }
+    }, 30);
+  };
+  audio.play().catch(giveUp);
+
+  return {
+    cancel: () => {
+      stop();
+      fallback?.cancel();
+    },
+    mute: () => {
+      audio.muted = true;
+      fallback?.mute();
+    },
+  };
+}
+
 export function speak(text: string, opts: SpeakOptions, h: SpeakHandlers): Speech {
+  if (opts.clip && !opts.muted) return speakClip(text, opts.clip, opts, h);
   const rate = (opts.rate ?? 1) * rateMultiplier();
   const words = text.split(/\s+/).filter(Boolean);
   const durations = words.map((w) => wordDuration(w, rate));

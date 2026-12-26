@@ -1,5 +1,5 @@
 // Satu-satunya pintu ke backend (K-41). Alur interview dan penilaian ada di server, web hanya menampilkannya.
-import type { AnswerInput, Exchange, Report, ReportState, Session, SessionInput, Turn } from "./types";
+import type { AnswerInput, Exchange, Report, ReportState, Session, SessionInput, SpeechClip, Turn, VoiceServices } from "./types";
 
 /** offline: server tidak terjangkau atau terlalu lama. Aman dicoba lagi. */
 export type ApiErrorKind = "offline" | "notFound" | "conflict" | "invalid" | "server";
@@ -13,16 +13,17 @@ export class ApiError extends Error {
 
 export const errorKind = (e: unknown): ApiErrorKind => (e instanceof ApiError ? e.kind : "server");
 
-const BASE = "/api/v1/sessions";
+const ROOT = "/api/v1";
+const BASE = `${ROOT}/sessions`;
 const DEFAULT_TIMEOUT = 12_000;
 
 /** Potongan emoji (misalnya terpotong batas panjang kolom) bukan teks yang sah dan ditolak server. */
 const clean = (s: string) => s.replace(/\p{Surrogate}/gu, "").trim();
 
-async function call(method: string, path: string, body?: unknown, timeout = DEFAULT_TIMEOUT): Promise<Response> {
+async function call(method: string, path: string, body?: unknown, timeout = DEFAULT_TIMEOUT, base = BASE): Promise<Response> {
   let res: Response;
   try {
-    res = await fetch(BASE + path, {
+    res = await fetch(base + path, {
       method,
       headers: body === undefined ? undefined : { "Content-Type": "application/json" },
       body: body === undefined ? undefined : JSON.stringify(body),
@@ -60,6 +61,16 @@ export const api = {
   },
   async answer(id: string, input: AnswerInput): Promise<Exchange> {
     return (await call("POST", path(id, "/answer"), { ...input, text: clean(input.text) }, 25_000)).json();
+  },
+  /** Token sekali jalan untuk Deepgram. */
+  async listen(id: string): Promise<{ url: string; token: string }> {
+    return (await call("POST", path(id, "/listen"), undefined, 5000)).json();
+  },
+  async speech(id: string, seq: number): Promise<SpeechClip> {
+    return (await call("GET", path(id, `/turns/${seq}/speech`), undefined, 7000)).json();
+  },
+  async voice(): Promise<VoiceServices> {
+    return (await call("GET", "/voice", undefined, 5000, ROOT)).json();
   },
   async end(id: string): Promise<void> {
     await call("POST", path(id, "/end"));

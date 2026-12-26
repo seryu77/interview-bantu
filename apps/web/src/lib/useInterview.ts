@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, errorKind, pending } from "./api";
 import type { LipSync } from "./lipsync";
-import type { AnswerInput, Exchange, Phase, Session, Turn } from "./types";
+import type { AnswerInput, Exchange, Phase, Session, SpeechClip, Turn } from "./types";
 import { speak, type Speech } from "./voice";
 import type { InterviewerId } from "./catalog";
 
@@ -12,6 +12,8 @@ export type Stage = "connecting" | "ai" | "user" | "thinking" | "finishing" | "o
 const CONNECT_MS = 1600;
 const THINK_MS = 700;
 const FINISH_MS = 1200;
+/** Setelah gagal sebanyak ini, sisa sesi memakai suara browser supaya suaranya tidak berganti-ganti. */
+const MAX_CLIP_FAILURES = 2;
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 export const isOver = (s: Session) => s.status !== "created" && s.status !== "live";
@@ -44,7 +46,22 @@ export function useInterview(o: Options) {
   const speech = useRef<Speech | null>(null);
   const retry = useRef<() => void>(() => undefined);
 
-  const say = useCallback((turn: Turn, mine: number) => {
+  const clipFailures = useRef(0);
+  const fetchClip = useCallback(
+    async (turn: Turn): Promise<SpeechClip | null> => {
+      const { session, muted } = opts.current;
+      if (!session.voice.speak || muted || clipFailures.current >= MAX_CLIP_FAILURES) return null;
+      try {
+        return await api.speech(id, turn.seq);
+      } catch {
+        clipFailures.current += 1;
+        return null;
+      }
+    },
+    [id],
+  );
+
+  const say = useCallback((turn: Turn, clip: SpeechClip | null, mine: number) => {
     setPhase(turn.phase);
     setCaption({ text: turn.text, shown: 0 });
     setStage("ai");
@@ -52,7 +69,7 @@ export function useInterview(o: Options) {
       const { lipsync, voice, muted } = opts.current;
       speech.current = speak(
         turn.text,
-        { voice, muted },
+        { voice, muted, clip },
         {
           onWord: (i, w, d) => {
             lipsync.speakWord(w, d);
@@ -70,9 +87,13 @@ export function useInterview(o: Options) {
 
   const play = useCallback(
     async (ex: Pick<Exchange, "ai" | "done">, mine: number) => {
-      for (const turn of ex.ai) {
+      // Semua suara diminta sekaligus, supaya tidak ada jeda di antara dua kalimat.
+      const clips = ex.ai.map(fetchClip);
+      for (const [i, turn] of ex.ai.entries()) {
+        const clip = await clips[i];
+        if (run.current !== mine) return;
         setTurns((prev) => merge(prev, [turn]));
-        await say(turn, mine);
+        await say(turn, clip, mine);
       }
       if (ex.done) {
         setStage("finishing");
@@ -83,7 +104,7 @@ export function useInterview(o: Options) {
       opts.current.onMyTurn();
       setStage("user");
     },
-    [say],
+    [fetchClip, say],
   );
 
   const send = useCallback(

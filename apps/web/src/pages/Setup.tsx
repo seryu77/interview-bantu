@@ -9,7 +9,7 @@ import { fmt, useI18n } from "../i18n";
 import { api, errorKind } from "../lib/api";
 import { INTERVIEW_TYPES, INTERVIEWERS, availableType, typeInfo } from "../lib/catalog";
 import { LipSync } from "../lib/lipsync";
-import { speechRecognitionSupported, useMicLevel } from "../lib/media";
+import { useMicLevel, voiceAnswerSupported } from "../lib/media";
 import type { InterviewType, Level, Persona, Session } from "../lib/types";
 import { speak, type Speech } from "../lib/voice";
 
@@ -71,7 +71,15 @@ export default function Setup() {
   const [micTest, setMicTest] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const mic = useMicLevel(micTest);
-  const voiceOk = useMemo(speechRecognitionSupported, []);
+  const [cloudVoice, setCloudVoice] = useState(false);
+  useEffect(() => {
+    let gone = false;
+    api.voice().then((v) => !gone && setCloudVoice(v.listen), () => undefined);
+    return () => {
+      gone = true;
+    };
+  }, []);
+  const voiceOk = voiceAnswerSupported(cloudVoice);
 
   const lipsync = useMemo(() => new LipSync(), []);
   const [testing, setTesting] = useState(false);

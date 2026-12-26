@@ -63,7 +63,7 @@ const id = {
   },
   privacy: {
     title: "Suaramu tidak disimpan.",
-    body: "Kami hanya menyimpan transkrip teks untuk laporanmu, dan kamu bisa menghapusnya kapan saja. Pengenalan suara memakai layanan bawaan browser, yang di Chrome diproses oleh Google.",
+    body: "Kami hanya menyimpan transkrip teks untuk laporanmu, dan kamu bisa menghapusnya kapan saja. Suaramu dikirim ke Deepgram, atau ke layanan browser sebagai cadangan, hanya untuk diubah menjadi teks.",
     link: "Baca ringkasan privasi",
   },
   faq: {
@@ -75,7 +75,7 @@ const id = {
     q3: "Apakah skornya sama dengan keputusan perusahaan?",
     a3: "Tidak. Skor adalah simulasi berdasarkan rubrik. Gunakan untuk tahu bagian yang perlu dilatih, bukan untuk menebak hasil lamaran.",
     q4: "Browser apa yang didukung?",
-    a4: "Chrome dan Edge mendukung jawaban lewat suara. Di browser lain kamu tetap bisa ikut sesi dengan mengetik jawaban.",
+    a4: "Versi terbaru Chrome, Edge, dan Firefox. Kalau mikrofon atau layanan suara tidak bisa dipakai, kamu tetap bisa ikut sesi dengan mengetik jawaban.",
   },
   cta: {
     title: "Pintunya sudah terbuka.",
@@ -138,7 +138,7 @@ const id = {
     speakerTest: "Putar suara tes",
     speakerHint: "Pastikan kamu mendengar suara Gembul.",
     voiceNote: "Browser ini belum mendukung jawaban lewat suara. Di sesi nanti kamu menjawab dengan mengetik.",
-    consent: "Saya berusia 18 tahun ke atas dan setuju suara saya diproses selama sesi oleh layanan pengenalan suara browser (di Chrome: Google). Suara tidak disimpan. Transkrip teksnya disimpan untuk laporan sampai saya menghapusnya.",
+    consent: "Saya berusia 18 tahun ke atas dan setuju suara saya dikirim ke Deepgram, atau ke layanan suara browser (di Chrome: Google) sebagai cadangan, untuk diubah menjadi teks selama sesi. InterviewBantu tidak menyimpan suara saya. Transkrip teksnya disimpan untuk laporan sampai saya menghapusnya.",
     consentError: "Centang persetujuan ini untuk melanjutkan.",
     reviewTitle: "Siap masuk ruang interview?",
     reviewLead: "Cek sekali lagi. Sesi dimulai begitu kamu masuk.",
@@ -310,7 +310,7 @@ const id = {
     title: "Privasi di InterviewBantu",
     updated: "Ringkasan versi hackathon",
     items: [
-      ["Audio dan video", "Mikrofon dan kamera hanya aktif selama sesi. Kami tidak merekam atau menyimpan audio dan video. Untuk mengubah ucapan menjadi teks, browser bisa mengirim suaramu ke layanannya sendiri. Di Chrome, layanan itu milik Google."],
+      ["Audio dan video", "Mikrofon dan kamera hanya aktif selama sesi. Kami tidak merekam atau menyimpan audio dan video. Untuk mengubah ucapan menjadi teks, suaramu dikirim langsung dari browser ke Deepgram bersama nama posisi dan istilah teknis dari lowongan. Kami meminta Deepgram tidak menyimpannya atau memakainya untuk melatih model. Kalau Deepgram tidak tersedia, dipakai layanan bawaan browser, yang di Chrome milik Google. Suara interviewer dibuat oleh ElevenLabs dari teks ucapannya, yang bisa mengutip sebagian jawabanmu."],
       ["Transkrip", "Teks jawabanmu, posisi, dan lowongan yang kamu tempel disimpan di server kami agar laporan bisa dibuka lagi. Siapa pun yang punya tautan laporanmu bisa membukanya, jadi bagikan dengan hati-hati. Kamu bisa menghapus semuanya dari halaman laporan."],
       ["Usia", "Layanan ini untuk pengguna berusia 18 tahun ke atas."],
       ["AI", "Interviewer dan penilaian dibuat oleh AI. Teks jawaban dan lowongan bisa diproses oleh Google Gemini untuk menyusun pertanyaan dan menilai. Skor adalah simulasi untuk latihan."],
@@ -398,7 +398,7 @@ const en: Dict = {
   },
   privacy: {
     title: "We don't keep your voice.",
-    body: "We keep only the text transcript for your report, and you can delete it any time. Speech recognition uses your browser's own service, which Google processes in Chrome.",
+    body: "We keep only the text transcript for your report, and you can delete it any time. Your voice goes to Deepgram, or to your browser's service as a backup, only to be turned into text.",
     link: "Read the privacy summary",
   },
   faq: {
@@ -410,7 +410,7 @@ const en: Dict = {
     q3: "Does the score match a company's decision?",
     a3: "No. The score is a simulation based on our rubric. Use it to find what to practice, not to predict an application.",
     q4: "Which browsers work?",
-    a4: "Chrome and Edge support spoken answers. In other browsers you can still join and type your answers.",
+    a4: "Recent versions of Chrome, Edge, and Firefox. If your microphone or the voice service is unavailable, you can still join and type your answers.",
   },
   cta: {
     title: "The door is open.",
@@ -473,7 +473,7 @@ const en: Dict = {
     speakerTest: "Play test sound",
     speakerHint: "Make sure you can hear Gembul.",
     voiceNote: "This browser doesn't support spoken answers yet. You'll type your answers in the session.",
-    consent: "I am 18 or older and agree that my voice is processed during the session by my browser's speech service (Google in Chrome). My voice is not stored. The text transcript is kept for my report until I delete it.",
+    consent: "I am 18 or older and agree that my voice is sent to Deepgram, or to my browser's speech service (Google in Chrome) as a backup, to be turned into text during the session. InterviewBantu does not store my voice. The text transcript is kept for my report until I delete it.",
     consentError: "Tick this box to continue.",
     reviewTitle: "Ready to enter the interview room?",
     reviewLead: "Check once more. The session starts as soon as you enter.",
@@ -645,7 +645,7 @@ const en: Dict = {
     title: "Privacy at InterviewBantu",
     updated: "Hackathon version summary",
     items: [
-      ["Audio and video", "The microphone and camera are on only during a session. We don't record or store audio or video. To turn speech into text, your browser may send your voice to its own service. In Chrome that service is run by Google."],
+      ["Audio and video", "The microphone and camera are on only during a session. We don't record or store audio or video. To turn speech into text, your voice goes straight from your browser to Deepgram, along with the job title and technical terms from the job post. We ask Deepgram not to keep it or train on it. If Deepgram is unavailable, your browser's own service is used, which Google runs in Chrome. The interviewer's voice is made by ElevenLabs from its lines, which may quote part of your answer."],
       ["Transcript", "Your answers, the position, and the job post you paste are stored on our server so you can reopen the report. Anyone with the report link can open it, so share it carefully. You can delete everything from the report page."],
       ["Age", "This service is for people aged 18 and over."],
       ["AI", "The interviewer and scoring are AI. Your answers and job post may be processed by Google Gemini to write questions and score. Scores are a practice simulation."],

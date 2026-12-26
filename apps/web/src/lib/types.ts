@@ -21,9 +21,22 @@ export interface Competency {
   job_quote: string;
 }
 
+export interface VoiceServices {
+  listen: boolean;
+  speak: boolean;
+}
+
+/** Suara satu giliran AI. words: detik mulai dan selesai tiap kata. */
+export interface SpeechClip {
+  audio: string;
+  words: [number, number][];
+}
+
 export interface Session extends SessionInput {
   id: string;
   status: Status;
+  /** Layanan suara yang disediakan server. */
+  voice: VoiceServices;
   plan: {
     questions: number;
     minutes: number;

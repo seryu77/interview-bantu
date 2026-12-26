@@ -24,7 +24,7 @@ import { Button, Dialog, LoadError, Loading, Logo, btnClass } from "../component
 import { fmt, useI18n } from "../i18n";
 import { INTERVIEWERS, typeInfo } from "../lib/catalog";
 import { LipSync } from "../lib/lipsync";
-import { speechRecognitionSupported, useCamera, useMicLevel, useSpeechToText } from "../lib/media";
+import { useCamera, useMicLevel, useSpeechToText, voiceAnswerSupported } from "../lib/media";
 import { api } from "../lib/api";
 import type { Phase, Session } from "../lib/types";
 import { useInterview, isOver } from "../lib/useInterview";
@@ -102,7 +102,7 @@ function RoomInner({ session: cfg }: { session: Session }) {
   const who = info.interviewer;
   const name = INTERVIEWERS[who].name;
   const lipsync = useMemo(() => new LipSync(), []);
-  const voiceSupported = useMemo(speechRecognitionSupported, []);
+  const voiceSupported = useMemo(() => voiceAnswerSupported(cfg.voice.listen), [cfg.voice.listen]);
 
   const [micOn, setMicOn] = useState(true);
   const [camOn, setCamOn] = useState(cfg.camera);
@@ -130,7 +130,7 @@ function RoomInner({ session: cfg }: { session: Session }) {
   const mic = useMicLevel(micOn);
   const cam = useCamera(camOn);
   const listeningByVoice = stage === "user" && micOn && !typeMode && voiceSupported;
-  const stt = useSpeechToText(listeningByVoice);
+  const stt = useSpeechToText(listeningByVoice, { sessionId: cfg.id, cloud: cfg.voice.listen, stream: mic.stream });
   const resetStt = useRef(stt.reset);
   resetStt.current = stt.reset;
 
@@ -187,13 +187,18 @@ function RoomInner({ session: cfg }: { session: Session }) {
     submit(text, "text");
   };
 
-  const sendVoice = () => {
-    if (!stt.text) {
+  const [finishing, setFinishing] = useState(false);
+  const sendVoice = async () => {
+    if (finishing) return;
+    setFinishing(true);
+    const text = await stt.finish(); // tunggu kata terakhir
+    setFinishing(false);
+    if (!text) {
       setAnswerError(t.room.answerEmpty);
       return;
     }
-    if (typed.current) submit(stt.text, "text");
-    else submit(stt.text, "voice", stt.spokenMs());
+    if (typed.current) submit(text, "text");
+    else submit(text, "voice", stt.spokenMs());
   };
 
   const endNow = async () => {
@@ -287,7 +292,7 @@ function RoomInner({ session: cfg }: { session: Session }) {
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0 }}
                   className="absolute bottom-36 left-1/2 w-[min(92%,720px)] -translate-x-1/2 sm:bottom-44 rounded-xl bg-black/70 px-4 py-2.5 text-center text-lg leading-snug"
-                  lang="en"
+                  lang={stage === "ai" ? "en" : undefined}
                   data-testid="captions"
                 >
                   {stage === "ai" ? words.slice(0, caption.shown).join(" ") : `${stt.finalText} ${stt.interim}`}
@@ -369,7 +374,7 @@ function RoomInner({ session: cfg }: { session: Session }) {
                   <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
                     <div className="min-w-0 flex-1">
                       <p className="text-xs font-bold text-room-muted">{t.room.liveTranscript}</p>
-                      <p className="mt-1 max-h-32 min-h-6 overflow-y-auto text-[15px]" aria-live="polite" lang="en" data-testid="live-transcript">
+                      <p className="mt-1 max-h-32 min-h-6 overflow-y-auto text-[15px]" aria-live="polite" data-testid="live-transcript">
                         {stt.finalText || stt.interim ? (
                           <>
                             {stt.finalText} <span className="text-room-muted">{stt.interim}</span>
@@ -384,7 +389,7 @@ function RoomInner({ session: cfg }: { session: Session }) {
                       <Button variant="ghost" size="sm" className="text-room-text hover:bg-white/10" onClick={() => setTypeMode(true)} data-testid="switch-type">
                         <Keyboard className="h-4 w-4" aria-hidden="true" /> {t.room.typeInstead}
                       </Button>
-                      <Button variant="lime" onClick={sendVoice} data-testid="done-answering">
+                      <Button variant="lime" onClick={sendVoice} disabled={finishing} data-testid="done-answering">
                         {t.room.done}
                       </Button>
                     </div>
@@ -454,7 +459,7 @@ function RoomInner({ session: cfg }: { session: Session }) {
                 {turns.map((x) => (
                   <div key={x.seq} className={x.speaker === "ai" ? "" : "pl-6"}>
                     <p className={`text-xs font-bold ${x.speaker === "ai" ? "text-lime" : "text-[#b4d3d8]"}`}>{x.speaker === "ai" ? name : t.room.you}</p>
-                    <p className="text-[15px] leading-relaxed" lang="en">{x.text}</p>
+                    <p className="text-[15px] leading-relaxed" lang={x.speaker === "ai" ? "en" : undefined}>{x.text}</p>
                   </div>
                 ))}
                 <div ref={listEnd} />
