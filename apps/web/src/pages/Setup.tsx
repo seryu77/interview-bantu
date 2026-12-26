@@ -1,17 +1,17 @@
 import { ArrowLeft, ArrowRight, Camera, Check, Lightbulb, Mic, Volume2 } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 import { GembulPortrait } from "../components/GembulInterviewer";
 import { SiteHeader } from "../components/SiteChrome";
 import { Button, Pill } from "../components/ui";
 import { fmt, useI18n } from "../i18n";
-import { INTERVIEW_TYPES, INTERVIEWERS, typeInfo } from "../lib/catalog";
+import { api, errorKind } from "../lib/api";
+import { INTERVIEW_TYPES, INTERVIEWERS, availableType, typeInfo } from "../lib/catalog";
 import { LipSync } from "../lib/lipsync";
 import { speechRecognitionSupported, useMicLevel } from "../lib/media";
-import { createSession, newId } from "../lib/store";
-import type { InterviewType, Level, Persona } from "../lib/types";
-import { speak } from "../lib/voice";
+import type { InterviewType, Level, Persona, Session } from "../lib/types";
+import { speak, type Speech } from "../lib/voice";
 
 const STEPS = 4;
 
@@ -26,15 +26,42 @@ function LevelMeter({ level, bars = 12 }: { level: number; bars?: number }) {
   );
 }
 
+/** Hasil membaca lowongan: apa yang akan diuji, dan kalimat lowongan yang menjadi alasannya. */
+function PlanPreview({ session }: { session: Session }) {
+  const { t } = useI18n();
+  const { competencies, source, reason } = session.plan;
+  if (source === "standard") {
+    return (
+      <div data-testid="plan-standard">
+        <h1 id="step-title" className="text-4xl font-semibold">{t.setup.planStandardTitle}</h1>
+        <p className="mt-3 max-w-xl text-lg text-ink-soft">{reason === "job_description_too_short" ? t.setup.planTooShort : t.setup.planUnavailable}</p>
+      </div>
+    );
+  }
+  return (
+    <div data-testid="plan-job">
+      <h1 id="step-title" className="text-4xl font-semibold">{t.setup.planTitle}</h1>
+      <p className="mt-3 max-w-xl text-lg text-ink-soft">{t.setup.planLead}</p>
+      <ol className="mt-8 divide-y divide-line border-y border-line">
+        {competencies.map((c) => (
+          <li key={c.id} className="grid gap-1 py-5 sm:grid-cols-[220px_1fr] sm:gap-6">
+            <span className="text-lg font-semibold">{c.name}</span>
+            <q className="text-ink-soft">{c.job_quote}</q>
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}
+
 export default function Setup() {
   const { t } = useI18n();
   const nav = useNavigate();
   const [params] = useSearchParams();
-  const preset = params.get("tipe") as InterviewType | null;
 
   const [step, setStep] = useState(0);
   const [dir, setDir] = useState(1);
-  const [type, setType] = useState<InterviewType | null>(preset && typeInfo(preset).available ? preset : null);
+  const [type, setType] = useState<InterviewType | null>(() => availableType(params.get("tipe")));
   const [role, setRole] = useState("");
   const [jd, setJd] = useState("");
   const [level, setLevel] = useState<Level>("junior");
@@ -48,10 +75,17 @@ export default function Setup() {
 
   const lipsync = useMemo(() => new LipSync(), []);
   const [testing, setTesting] = useState(false);
+  const sound = useRef<Speech | null>(null);
+  useEffect(() => () => sound.current?.cancel(), []);
+
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState("");
+  /** Sudah dibuat di server, tapi rencananya masih dibaca user sebelum masuk. */
+  const [created, setCreated] = useState<Session | null>(null);
 
   useEffect(() => {
     window.scrollTo({ top: 0 });
-  }, [step]);
+  }, [step, created]);
 
   const info = type ? typeInfo(type) : null;
   const interviewer = info ? INTERVIEWERS[info.interviewer] : INTERVIEWERS.bella;
@@ -66,8 +100,9 @@ export default function Setup() {
   };
 
   const go = (to: number) => {
-    if (to > step && !validate(step)) return;
+    if (busy || (to > step && !validate(step))) return;
     setErrors({});
+    setFailed("");
     setDir(to > step ? 1 : -1);
     setStep(to);
     if (micTest && to !== 2) setMicTest(false);
@@ -75,18 +110,45 @@ export default function Setup() {
 
   const testSpeaker = () => {
     setTesting(true);
-    speak(
+    sound.current = speak(
       "Hi, I'm Gembul. If you can hear me clearly, you're ready.",
       { voice: info?.interviewer ?? "bella", muted: false },
       { onWord: (_, w, d) => lipsync.speakWord(w, d), onEnd: () => setTesting(false) },
     );
   };
 
-  const start = () => {
-    if (!type || !validate(2)) return;
-    const id = newId();
-    createSession({ id, type, role: role.trim(), jd: jd.trim(), level, persona, lang: "en", camera, createdAt: Date.now() });
-    nav(`/sesi/${id}`);
+  const start = async () => {
+    if (busy || !type || !validate(2)) return;
+    setBusy(true);
+    setFailed("");
+    try {
+      const session = await api.create({ type, role, jd, level, persona, camera });
+      if (jd.trim()) setCreated(session);
+      else nav(`/sesi/${session.id}`);
+    } catch (e) {
+      setFailed(errorKind(e) === "invalid" ? t.setup.createInvalid : t.common.offline);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const discardPlan = () => {
+    // Sesi yang tidak jadi dipakai tidak perlu tertinggal di server. Gagal pun tidak mengganggu user.
+    if (created) void api.remove(created.id).catch(() => undefined);
+    setCreated(null);
+  };
+
+  const typeRefs = useRef<Partial<Record<InterviewType, HTMLButtonElement | null>>>({});
+  const openTypes = INTERVIEW_TYPES.filter((it) => it.available).map((it) => it.id);
+  const onTypeKey = (e: KeyboardEvent) => {
+    const move = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+    if (!move) return;
+    e.preventDefault();
+    const from = openTypes.indexOf(type ?? openTypes[0]);
+    const to = openTypes[(from + move + openTypes.length) % openTypes.length];
+    setType(to);
+    setErrors({});
+    typeRefs.current[to]?.focus();
   };
 
   const typeNames: Record<InterviewType, string> = {
@@ -111,7 +173,7 @@ export default function Setup() {
           <p className="text-sm font-bold text-ink-soft" data-testid="setup-progress">
             {fmt(t.setup.stepOf, { n: step + 1, total: STEPS })}
           </p>
-          <ol className="flex gap-2" aria-label="Progres">
+          <ol className="flex gap-2" aria-label={t.setup.progress}>
             {t.setup.steps.map((label, i) => (
               <li key={label} className="flex items-center gap-2">
                 <span
@@ -134,7 +196,7 @@ export default function Setup() {
         <div className="relative mt-10">
           <AnimatePresence mode="wait" custom={dir} initial={false}>
             <motion.section
-              key={step}
+              key={created ? "plan" : step}
               custom={dir}
               initial={{ opacity: 0, x: dir * 40 }}
               animate={{ opacity: 1, x: 0 }}
@@ -142,11 +204,12 @@ export default function Setup() {
               transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
               aria-labelledby="step-title"
             >
+              {created && <PlanPreview session={created} />}
               {step === 0 && (
                 <div>
                   <h1 id="step-title" className="text-4xl font-semibold">{t.setup.typeTitle}</h1>
                   <p className="mt-2 text-ink-soft">{t.setup.typeLead}</p>
-                  <div role="radiogroup" aria-label={t.setup.typeTitle} className="mt-8 grid gap-4 sm:grid-cols-2">
+                  <div role="radiogroup" aria-label={t.setup.typeTitle} onKeyDown={onTypeKey} className="mt-8 grid gap-4 sm:grid-cols-2">
                     {INTERVIEW_TYPES.map((it) => {
                       const selected = type === it.id;
                       return (
@@ -154,6 +217,10 @@ export default function Setup() {
                           key={it.id}
                           type="button"
                           role="radio"
+                          ref={(el) => {
+                            typeRefs.current[it.id] = el;
+                          }}
+                          tabIndex={it.id === (type ?? openTypes[0]) ? 0 : -1}
                           aria-checked={selected}
                           disabled={!it.available}
                           onClick={() => {
@@ -229,7 +296,7 @@ export default function Setup() {
                       <legend className="font-bold">{t.setup.level}</legend>
                       <div className="mt-2 flex flex-wrap gap-2">
                         {(["junior", "mid", "senior"] as Level[]).map((l) => (
-                          <label key={l} className={`inline-flex min-h-11 items-center rounded-lg border px-4 font-semibold ${level === l ? "border-ink bg-ink text-paper" : "border-ink/15 bg-white hover:border-ink/40"}`}>
+                          <label key={l} className={`inline-flex min-h-11 items-center rounded-lg border px-4 font-semibold has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-brand ${level === l ? "border-ink bg-ink text-paper" : "border-ink/15 bg-white hover:border-ink/40"}`}>
                             <input type="radio" name="level" value={l} checked={level === l} onChange={() => setLevel(l)} className="sr-only" data-testid={`level-${l}`} />
                             {t.setup.levels[l]}
                           </label>
@@ -340,7 +407,7 @@ export default function Setup() {
                 </div>
               )}
 
-              {step === 3 && info && (
+              {!created && step === 3 && info && (
                 <div>
                   <h1 id="step-title" className="text-4xl font-semibold">{t.setup.reviewTitle}</h1>
                   <p className="mt-2 text-ink-soft">{t.setup.reviewLead}</p>
@@ -384,21 +451,31 @@ export default function Setup() {
           </AnimatePresence>
         </div>
 
+        {failed && <p role="alert" className="mt-8 rounded-xl bg-coral-tint p-4 font-medium text-coral" data-testid="create-error">{failed}</p>}
+        {busy && jd.trim() && <p role="status" className="mt-8 text-ink-soft" data-testid="planning">{t.setup.planning}</p>}
         <div className="mt-10 flex items-center justify-between gap-3 border-t border-line pt-6">
-          {step > 0 ? (
-            <Button variant="ghost" onClick={() => go(step - 1)} data-testid="setup-back">
+          {created ? (
+            <Button variant="ghost" onClick={discardPlan} data-testid="plan-back">
+              <ArrowLeft className="h-5 w-5" aria-hidden="true" /> {t.setup.back}
+            </Button>
+          ) : step > 0 ? (
+            <Button variant="ghost" onClick={() => go(step - 1)} disabled={busy} data-testid="setup-back">
               <ArrowLeft className="h-5 w-5" aria-hidden="true" /> {t.setup.back}
             </Button>
           ) : (
             <span />
           )}
-          {step < STEPS - 1 ? (
+          {created ? (
+            <Button variant="lime" size="lg" onClick={() => nav(`/sesi/${created.id}`)} data-testid="plan-enter">
+              {t.setup.enter} <ArrowRight className="h-5 w-5" aria-hidden="true" />
+            </Button>
+          ) : step < STEPS - 1 ? (
             <Button onClick={() => go(step + 1)} data-testid="setup-next">
               {t.setup.next} <ArrowRight className="h-5 w-5" aria-hidden="true" />
             </Button>
           ) : (
-            <Button variant="lime" size="lg" onClick={start} data-testid="setup-enter">
-              {t.setup.enter} <ArrowRight className="h-5 w-5" aria-hidden="true" />
+            <Button variant="lime" size="lg" onClick={start} disabled={busy} data-testid="setup-enter">
+              {busy ? t.setup.entering : jd.trim() ? t.setup.readJob : t.setup.enter} <ArrowRight className="h-5 w-5" aria-hidden="true" />
             </Button>
           )}
         </div>

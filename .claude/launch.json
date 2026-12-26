@@ -14,6 +14,14 @@
       "port": 5173
     },
     {
+      "name": "api",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": [
+        "qa:api-server"
+      ],
+      "port": 8000
+    },
+    {
       "name": "mascot",
       "runtimeExecutable": "python3",
       "runtimeArgs": [

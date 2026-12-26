@@ -300,7 +300,7 @@ function RoomInner({ session: cfg }: { session: Session }) {
               drag
               dragMomentum={false}
               dragConstraints={{ left: -600, right: 0, top: -400, bottom: 0 }}
-              className="absolute bottom-4 right-4 h-28 w-40 cursor-grab overflow-hidden rounded-2xl border border-white/15 bg-tile-2 shadow-xl active:cursor-grabbing sm:h-36 sm:w-52"
+              className="absolute bottom-3 right-3 h-20 w-24 cursor-grab overflow-hidden rounded-2xl border border-white/15 bg-tile-2 shadow-xl active:cursor-grabbing sm:bottom-4 sm:right-4 sm:h-36 sm:w-52"
               data-testid="self-tile"
             >
               {camOn && cam.state === "granted" ? (
@@ -308,14 +308,14 @@ function RoomInner({ session: cfg }: { session: Session }) {
               ) : (
                 <div className="flex h-full items-center justify-center">
                   <span
-                    className="flex h-14 w-14 items-center justify-center rounded-full bg-brand font-display text-xl font-bold text-white"
+                    className="flex h-10 w-10 items-center justify-center rounded-full bg-brand font-display text-lg sm:h-14 sm:w-14 sm:text-xl font-bold text-white"
                     style={{ boxShadow: micOn ? `0 0 0 ${2 + mic.level * 14}px rgba(222,183,111,0.5)` : "none", transition: "box-shadow 80ms" }}
                   >
                     {t.room.you.slice(0, 1)}
                   </span>
                 </div>
               )}
-              <span className="absolute bottom-1.5 left-2 flex items-center gap-1 text-xs font-semibold">
+              <span className="absolute bottom-1 left-1.5 flex items-center gap-1 text-xs sm:bottom-1.5 sm:left-2 font-semibold">
                 {micOn ? <Mic className="h-3.5 w-3.5" aria-hidden="true" /> : <MicOff className="h-3.5 w-3.5 text-coral" aria-hidden="true" />} {t.room.you}
               </span>
             </motion.div>

@@ -1,11 +1,13 @@
 import { AnimatePresence, motion } from "motion/react";
-import { useEffect, useState } from "react";
+import { Suspense, lazy, useEffect, useState } from "react";
 import { Route, Routes, useLocation } from "react-router";
 import Landing from "./pages/Landing";
-import Report from "./pages/Report";
-import Room from "./pages/Room";
-import Setup from "./pages/Setup";
 import { NotFound, Privacy } from "./pages/Simple";
+
+// Landing dimuat langsung. Halaman lain baru diunduh saat dibuka.
+const Setup = lazy(() => import("./pages/Setup"));
+const Room = lazy(() => import("./pages/Room"));
+const Report = lazy(() => import("./pages/Report"));
 
 function ScrollManager() {
   const { pathname, hash } = useLocation();
@@ -27,8 +29,10 @@ function Toast() {
   const [msg, setMsg] = useState<string | null>(null);
   useEffect(() => {
     const m = (loc.state as { toast?: string } | null)?.toast;
-    if (!m) return;
+    if (!m) return setMsg(null);
     setMsg(m);
+    // Tanpa ini notifikasi muncul lagi setiap halaman di-refresh.
+    window.history.replaceState({ ...window.history.state, usr: null }, "");
     const id = setTimeout(() => setMsg(null), 3500);
     return () => clearTimeout(id);
   }, [loc.state]);
@@ -64,6 +68,7 @@ export default function App() {
           exit={{ opacity: 0, transition: { duration: 0.12 } }}
           transition={{ duration: 0.25 }}
         >
+          <Suspense fallback={<div className="min-h-screen" />}>
           <Routes location={location}>
             <Route path="/" element={<Landing />} />
             <Route path="/mulai" element={<Setup />} />
@@ -72,6 +77,7 @@ export default function App() {
             <Route path="/privasi" element={<Privacy />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
+          </Suspense>
         </motion.div>
       </AnimatePresence>
       <Toast />
